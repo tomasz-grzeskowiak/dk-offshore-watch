@@ -76,7 +76,9 @@ SELECT
     ship_type,
     TRY_CAST(length AS DOUBLE)                       AS length_m,
     TRY_CAST(width AS DOUBLE)                        AS width_m
-FROM read_csv(?, header = true, names = ?, all_varchar = true)
+FROM read_csv(?, header = true, names = ?, all_varchar = true,
+              delim = ',', quote = '"', escape = '"',
+              ignore_errors = true, store_rejects = true)
 WHERE type_of_mobile IN ('Class A', 'Class B')
   AND TRY_CAST(latitude AS DOUBLE)  BETWEEN ? AND ?
   AND TRY_CAST(longitude AS DOUBLE) BETWEEN ? AND ?
@@ -147,8 +149,13 @@ def download(url: str, path: Path, *, max_attempts: int = 3, sleep: Callable = t
     return path
 
 
-def filter_zip(zip_path: Path, bbox: BBox, out_path: Path, tmp_dir: Path | None = None) -> int:
-    """Unpack the day's CSV, keep the rows inside `bbox`, write Parquet. Returns the number of rows kept."""
+def filter_zip(zip_path: Path, bbox: BBox, out_path: Path, tmp_dir: Path | None = None,
+               log: Callable[[str], None] = lambda m: print(m, flush=True)) -> int:
+    """Unpack the day's CSV, keep the rows inside `bbox`, write Parquet. Returns the number of rows kept.
+
+    A few lines in DMA's files are malformed (for example an unquoted comma in a free-text
+    field). They are skipped and counted instead of failing the whole day.
+    """
     with tempfile.TemporaryDirectory(dir=tmp_dir) as tmp, zipfile.ZipFile(zip_path) as zf:
         members = [m for m in zf.namelist() if m.lower().endswith(".csv")]
         if len(members) != 1:
@@ -158,6 +165,9 @@ def filter_zip(zip_path: Path, bbox: BBox, out_path: Path, tmp_dir: Path | None 
         try:
             kept = con.execute(FILTER_SQL, [str(csv_path), CSV_COLUMNS,
                                             bbox.min_lat, bbox.max_lat, bbox.min_lon, bbox.max_lon]).df()
+            skipped = con.execute("SELECT count(*) FROM reject_errors").fetchone()[0]
+            if skipped:
+                log(f"  {zip_path.name}: skipped {skipped} malformed lines")
         finally:
             con.close()
     out_path.parent.mkdir(parents=True, exist_ok=True)
@@ -178,7 +188,7 @@ def process_day(day: date, key: str, area: str, bbox: BBox, *, ais_dir: Path = A
     if not zip_path.exists():
         download_file(f"{BUCKET_URL}/{key}", zip_path)
     t1 = time.perf_counter()
-    rows = filter_zip(zip_path, bbox, out, tmp_dir=ais_dir)
+    rows = filter_zip(zip_path, bbox, out, tmp_dir=ais_dir, log=log)
     if not keep_zip:
         zip_path.unlink()
     log(f"{area} {day}: {rows:,} positions kept (download {t1 - t0:.0f}s, filter {time.perf_counter() - t1:.0f}s)")

@@ -32,6 +32,8 @@ def day_zip(tmp_path):
         row("01/09/2025 06:00:00", "Class A", 219000004, 55.50, 8.20),              # east of the box
         row("01/09/2025 06:00:00", "Base Station", 2190064, 55.60, 7.70),           # not a ship
         row("01/09/2025 06:00:00", "AtoN", 992191000, 55.60, 7.70),                 # aid to navigation
+        row("01/09/2025 08:00:00", "Class A", 219000005, 55.60, 7.70).replace("ESBJERG", '"SKAGEN,DK::"'),
+        row("01/09/2025 08:00:00", "Class A", 219000006, 55.60, 7.70).replace("ESBJERG", "SKAGEN,DK"),
     ]
     path = tmp_path / "aisdk-2025-09-01.zip"
     with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as zf:
@@ -41,12 +43,15 @@ def day_zip(tmp_path):
 
 def test_filter_zip_keeps_ships_in_the_box_and_drops_identity_columns(day_zip, tmp_path):
     out = tmp_path / "out" / "2025-09-01.parquet"
-    assert ais.filter_zip(day_zip, BBOX, out, tmp_dir=tmp_path) == 3
+    messages = []
+    assert ais.filter_zip(day_zip, BBOX, out, tmp_dir=tmp_path, log=messages.append) == 4
+    assert messages == ["  aisdk-2025-09-01.zip: skipped 1 malformed lines"]   # the unquoted comma
     df = pd.read_parquet(out)
-    assert df["mmsi"].tolist() == [219000001, 219000001, 219000002]
+    assert df["mmsi"].tolist() == [219000001, 219000001, 219000002, 219000005]   # quoted comma is fine
     assert df["time_utc"].iloc[0] == pd.Timestamp("2025-09-01 06:00:00")
     assert df["sog_kn"].iloc[0] == 10.5 and pd.isna(df["sog_kn"].iloc[1])
     assert df["length_m"].iloc[0] == 27 and pd.isna(df["length_m"].iloc[2])
+    assert df["time_utc"].iloc[3] == pd.Timestamp("2025-09-01 08:00:00")
     for column in ("name", "callsign", "imo", "destination", "eta"):
         assert column not in df.columns
     assert not list(tmp_path.glob("**/*.csv"))          # the unpacked CSV is gone
@@ -63,14 +68,14 @@ def test_process_day_downloads_filters_deletes_zip_and_skips_when_done(day_zip, 
         return path
 
     kwargs = dict(ais_dir=ais_dir, download_file=fake_download, log=lambda m: None)
-    assert ais.process_day(date(2025, 9, 1), "aisdk-2025-09-01.zip", "horns-rev", BBOX, **kwargs) == 3
+    assert ais.process_day(date(2025, 9, 1), "aisdk-2025-09-01.zip", "horns-rev", BBOX, **kwargs) == 4
     assert calls == [f"{ais.BUCKET_URL}/aisdk-2025-09-01.zip"]
     assert not (ais_dir / "zips" / "aisdk-2025-09-01.zip").exists()
     assert ais.process_day(date(2025, 9, 1), "aisdk-2025-09-01.zip", "horns-rev", BBOX, **kwargs) is None
     assert len(calls) == 1
 
     df = ais.load("horns-rev", ais_dir=ais_dir)
-    assert len(df) == 3 and str(df["time_utc"].dt.tz) == "UTC"
+    assert len(df) == 4 and str(df["time_utc"].dt.tz) == "UTC"
 
 
 def test_area_bbox_covers_all_farms_with_margin():
