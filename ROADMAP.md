@@ -20,8 +20,9 @@ a simple baseline before any model, and honest limitations.
 
 ## B3 · AIS MVP
 
-- [ ] One farm (Horns Rev), one month of DMA AIS data.
-- [ ] Filter the large CSV files to the farm's bounding box with DuckDB, save to Parquet (local only).
+- [x] One farm area (Horns Rev I–III), one month of DMA AIS data: September 2025.
+- [x] Filter the large CSV files to the area's bounding box with DuckDB, save to Parquet (local only).
+      Names, call signs, IMO numbers and destinations dropped already here.
 
 ## B4 · Visits
 

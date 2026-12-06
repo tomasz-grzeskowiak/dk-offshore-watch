@@ -2,7 +2,7 @@
 
 **How does the weather affect work at Danish offshore wind farms?** When do service vessels go out to the farms, at what wave height do they stop going, and how does that change through the year? This project answers these questions with public data only: wind farm registers, weather and wave data, and ship positions (AIS) from the Danish Maritime Authority.
 
-> **Status: work in progress.** Steps B1–B2 of the [roadmap](ROADMAP.md) are done: the wind farm dictionary and hourly weather per farm. Next: ship positions (AIS) for one farm.
+> **Status: work in progress.** Steps B1–B3 of the [roadmap](ROADMAP.md) are done: the wind farm dictionary, hourly weather per farm and one month of ship positions at Horns Rev. Next: vessel visits per farm and class.
 
 [![Tests](https://github.com/tomasz-grzeskowiak/dk-offshore-watch/actions/workflows/tests.yml/badge.svg)](https://github.com/tomasz-grzeskowiak/dk-offshore-watch/actions/workflows/tests.yml)
 
@@ -21,7 +21,7 @@ Sister project: [Danish Power Watch](https://github.com/tomasz-grzeskowiak/dk-po
 | Danish Energy Agency (Energistyrelsen), [Stamdataregister for vindkraftanlæg](https://ens.dk/analyser-og-statistik/data-oversigt-over-energisektoren), file "Vinddata" | Every turbine: capacity, grid connection date, maker, position | Published openly; the source page names no licence and says users are responsible for their use of the data |
 | [EMODnet Human Activities](https://emodnet.ec.europa.eu/en/human-activities), WFS layer `emodnet:windfarmspoly` | Wind farm names and boundaries (polygons) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | [Open-Meteo](https://open-meteo.com/), Marine API (model MeteoFrance MFWAM) and Historical Weather API (model ECMWF IFS) | Hourly waves and wind per farm | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); the free API is for non-commercial use |
-| Danish Maritime Authority, historical AIS data | Vessel positions (processed locally, only aggregates published) | Conditions for the use of Danish public data |
+| Danish Maritime Authority, [historical AIS data](https://www.dma.dk/safety-at-sea/navigational-information/ais-data) (daily CSV files from [aisdata.ais.dk](http://aisdata.ais.dk/)) | Vessel positions (processed locally, only aggregates published) | Free reuse under the Danish act on the reuse of public sector information; see [DMA's AIS data policy](https://www.dma.dk/safety-at-sea/navigational-information/ais-data/ais-data-management-policy) |
 | Energinet, Energi Data Service (optional) | Offshore wind production | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 
 Contains data from the Danish Maritime Authority that is used in accordance with the conditions for the use of Danish public data.
@@ -78,6 +78,21 @@ Limitations:
 - One day of mean wave period is missing (31 October 2023). There are no other gaps.
 - Rønland and Nissum Bredning lie in a shallow fjord (Nissum Bredning). The wave model's nearest sea cell gives waves like those in the open North Sea (mean 1.1 m), which is not plausible there; their wave data is not reliable.
 
+## Ship positions (AIS)
+
+The Danish Maritime Authority publishes every AIS position received by its shore stations as one zip file per day (about 0.7 GB; the CSV inside is about 4 GB and 29 million rows). Since March 2024 there are daily files; earlier years come as monthly files of 15–21 GB.
+
+`python -m dkoffshore.ais` processes one day at a time: download, unpack, keep with one DuckDB SQL query only the ships (AIS class A and B) inside the bounding box of an area, write Parquet, and delete the zip and the CSV. The first area is **Horns Rev** (Horns Rev I, II and III together, as they lie next to each other), with a margin of 0.02°.
+
+**Privacy:** vessel names, call signs, IMO numbers and destinations are dropped during the filtering, even in the local files. The MMSI number is kept locally in `data/raw/ais/`, which git ignores, because step B4 needs it to follow one vessel through a visit. Nothing from these files is published except counts per farm, vessel class and day. This follows DMA's condition that data must not be combined in a way that makes persons identifiable.
+
+First month, September 2025 (19.7 GB downloaded, 20 MB kept): 1.07 million positions of 144 vessels.
+
+Limitations:
+
+- The CSV timestamps have no time zone; DMA's file description does not state one. They are treated as UTC: each daily file runs from 00:00 to 23:59.
+- DMA keeps the historical files online as open data "for a limited period of time", so a full re-run may not be possible forever.
+
 ## Run locally
 
 Windows PowerShell:
@@ -89,6 +104,7 @@ pip install -r requirements.txt
 pytest                                   # offline tests
 python -m dkoffshore.farms --download    # fetch the register and the boundaries, build data/farms.*
 python -m dkoffshore.weather             # waves and wind for every farm, 2022-2025 (about 10 minutes)
+python -m dkoffshore.ais --area horns-rev --start 2025-09-01 --end 2025-10-01   # 19.7 GB download, about 25 minutes
 ```
 
 macOS / Linux: `source .venv/bin/activate` instead of the second line. Python 3.14.
@@ -97,6 +113,7 @@ macOS / Linux: `source .venv/bin/activate` instead of the second line. Python 3.
 
 ```
 dkoffshore/       download and process the data
+  ais.py          AIS positions near a farm area, DMA daily files -> Parquet (local only)
   api.py          HTTP client with retries on HTTP 429 and server errors
   farms.py        wind farm dictionary: python -m dkoffshore.farms
   privacy.py      check that committed data has no vessel identifiers
