@@ -12,9 +12,11 @@ hours, which are read from the local visits table when it exists.
    the working hours.
 3. **Share of the fleet out.** For each day: CTVs with a visit / CTVs seen in the area in
    that month (`fleet_size_month`).
-4. **Threshold from the data.** A logistic regression of "vessel out" on the daytime
-   mean Hs, one observation per vessel and day. `hs50` is the wave height where half
-   of the fleet goes out. A bootstrap over days gives a 95 % interval.
+4. **Threshold from the data.** A logistic curve of the share out against the daytime
+   mean Hs, fitted by maximum likelihood with one observation per vessel and day. The
+   curve has a ceiling, the share out in calm weather, because there is not always work
+   for the whole fleet. `hs50` is the wave height where the share falls to half of that
+   ceiling. A bootstrap over days gives a 95 % interval. The fit is repeated per season.
 5. **Comparison with a public limit.** Petersen et al. (2026), arXiv:2602.08787, use
    limits on Hs "from common crew transfer vessels (CTVs) to large service operation
    vessels (SOVs)", 1.5 m for the CTV end of the range.
@@ -37,7 +39,8 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
-from sklearn.linear_model import LogisticRegression
+from scipy.optimize import minimize
+from scipy.special import expit
 
 from dkoffshore import ais, weather
 from dkoffshore.privacy import assert_no_identifiers
@@ -113,40 +116,63 @@ def activity_table(visits_daily: pd.DataFrame, weather_daily: pd.DataFrame, area
     return t.dropna(subset=["hs_work_mean"]).reset_index(drop=True)
 
 
-def _logit(x: np.ndarray, out: np.ndarray, possible: np.ndarray) -> tuple[float, float]:
-    """Intercept and slope of a logistic regression on grouped counts (vessels out of possible)."""
-    xs = np.concatenate([x, x]).reshape(-1, 1)
-    ys = np.concatenate([np.ones_like(x), np.zeros_like(x)])
-    ws = np.concatenate([out, possible - out]).astype(float)
-    keep = ws > 0
-    model = LogisticRegression(C=1e6, max_iter=1000).fit(xs[keep], ys[keep], sample_weight=ws[keep])
-    return float(model.intercept_[0]), float(model.coef_[0, 0])
+def _fit_curve(x: np.ndarray, out: np.ndarray, possible: np.ndarray) -> tuple[float, float, float]:
+    """Ceiling, intercept and slope of share = ceiling / (1 + exp(-(intercept + slope * x))).
+
+    Fitted by maximum likelihood on grouped counts (vessels out of possible). The ceiling is
+    the share out in calm weather: below 1 when there is less work, for example in winter.
+    It keeps the amount of work apart from the wave limit.
+    """
+    def nll(params):
+        q = expit(params[0]) * expit(params[1] + params[2] * x)
+        q = np.clip(q, 1e-9, 1 - 1e-9)
+        return -np.sum(out * np.log(q) + (possible - out) * np.log(1 - q))
+
+    start = [2.0, 3.0 * np.median(x), -3.0]
+    res = minimize(nll, start, method="L-BFGS-B", bounds=[(-5, 10), (-50, 50), (-30, 0)])
+    return float(expit(res.x[0])), float(res.x[1]), float(res.x[2])
 
 
 def fit_threshold(table: pd.DataFrame, x: str = "hs_work_mean", n_boot: int = N_BOOT, seed: int = 0) -> dict:
-    """Wave height where half of the fleet goes out, with a bootstrap interval over days."""
+    """Wave height where the share out falls to half of its calm-weather level, with a bootstrap interval over days."""
     xv = table[x].to_numpy(float)
     out = table["vessels"].to_numpy(float)
     possible = table["fleet_size_month"].to_numpy(float)
-    b0, b1 = _logit(xv, out, possible)
+    ceiling, b0, b1 = _fit_curve(xv, out, possible)
     rng = np.random.default_rng(seed)
     boot = []
     for _ in range(n_boot):
         i = rng.integers(0, len(xv), len(xv))
-        c0, c1 = _logit(xv[i], out[i], possible[i])
+        _, c0, c1 = _fit_curve(xv[i], out[i], possible[i])
         if c1 < 0:
             boot.append(-c0 / c1)
     low, high = np.percentile(boot, [2.5, 97.5]) if boot else (np.nan, np.nan)
-    p = 1 / (1 + np.exp(-(b0 + b1 * xv)))
-    eps = 1e-9
-    deviance = -2 * np.sum(out * np.log(p + eps) + (possible - out) * np.log(1 - p + eps))
-    return {"variable": x, "intercept": b0, "slope": b1, "x50": -b0 / b1,
+    q = np.clip(ceiling * expit(b0 + b1 * xv), 1e-9, 1 - 1e-9)
+    deviance = -2 * np.sum(out * np.log(q) + (possible - out) * np.log(1 - q))
+    return {"variable": x, "ceiling": ceiling, "intercept": b0, "slope": b1, "x50": -b0 / b1,
             "x50_ci95": [float(low), float(high)], "n_days": int(len(xv)),
             "n_vessel_days": int(possible.sum()), "deviance": float(deviance), "n_boot": n_boot}
 
 
+SEASONS = {"Winter (Dec-Feb)": (12, 1, 2), "Spring (Mar-May)": (3, 4, 5),
+           "Summer (Jun-Aug)": (6, 7, 8), "Autumn (Sep-Nov)": (9, 10, 11)}
+
+
+def fit_by_season(table: pd.DataFrame, min_days: int = 30, n_boot: int = 200) -> dict:
+    """The wave limit fitted separately for each season with enough days."""
+    months = pd.to_datetime(table["date"]).dt.month
+    out = {}
+    for name, season in SEASONS.items():
+        part = table[months.isin(season)]
+        if len(part) >= min_days and part["vessels"].sum() > 0:
+            f = fit_threshold(part, n_boot=n_boot)
+            out[name] = {"hs50_m": round(f["x50"], 2), "ci95_m": [round(v, 2) for v in f["x50_ci95"]],
+                         "n_days": f["n_days"], "ceiling": round(f["ceiling"], 3)}
+    return out
+
+
 def share_out_probability(fit: dict, hs: np.ndarray) -> np.ndarray:
-    return 1 / (1 + np.exp(-(fit["intercept"] + fit["slope"] * np.asarray(hs))))
+    return fit.get("ceiling", 1.0) * expit(fit["intercept"] + fit["slope"] * np.asarray(hs))
 
 
 def share_by_bin(table: pd.DataFrame, area: str, vessel_class: str = "CTV", bin_m: float = HS_BIN_M) -> pd.DataFrame:
@@ -214,10 +240,10 @@ def figure_share_vs_wave(by_bin: pd.DataFrame, fit: dict, path: Path, title: str
                zorder=3, label="Observed (dot area = number of days)")
     xs = np.linspace(0, max(4.0, by_bin["hs_to_m"].max()), 200)
     ax.plot(xs, share_out_probability(fit, xs), color=SERIES[1], linewidth=2, zorder=2,
-            label="Logistic fit")
+            label="Fitted curve")
     for x in (fit["x50"], PUBLIC_CTV_LIMIT_M):
         ax.axvline(x, color=TEXT_2, linewidth=1, linestyle=(0, (4, 3)), zorder=1)
-    ax.text(fit["x50"] + 0.05, 1.08, f"Half the fleet out\n{fit['x50']:.2f} m", color=TEXT, fontsize=9,
+    ax.text(fit["x50"] + 0.05, 1.08, f"Limit from the data\n{fit['x50']:.2f} m", color=TEXT, fontsize=9,
             va="bottom", ha="left" if fit["x50"] >= PUBLIC_CTV_LIMIT_M else "right")
     ax.text(PUBLIC_CTV_LIMIT_M - 0.05, 1.08, f"Public CTV limit\n{PUBLIC_CTV_LIMIT_M} m", color=TEXT_2, fontsize=9,
             va="bottom", ha="right" if fit["x50"] >= PUBLIC_CTV_LIMIT_M else "left")
@@ -284,6 +310,7 @@ def main(argv: list[str] | None = None) -> None:
         parser.error(f"no published CTV days for {args.area}")
     fits = {x: fit_threshold(table, x) for x in ("hs_work_mean", "hs_work_max", "wind_work_mean")}
     fit = fits["hs_work_mean"]
+    by_season = fit_by_season(table)
 
     by_bin = share_by_bin(table, args.area)
     farms = pd.read_csv(DATA_DIR / "farms.csv")
@@ -306,6 +333,7 @@ def main(argv: list[str] | None = None) -> None:
                                    for x in ("hs_work_mean", "hs_work_max", "wind_work_mean")},
         "fits": {k: {kk: (round(vv, 4) if isinstance(vv, float) else vv) for kk, vv in v.items()}
                  for k, v in fits.items()},
+        "hs50_by_season": by_season,
         "hs50_m": round(fit["x50"], 2), "hs50_ci95_m": [round(v, 2) for v in fit["x50_ci95"]],
         "public_ctv_limit_m": PUBLIC_CTV_LIMIT_M, "public_source": PUBLIC_SOURCE,
         "share_out_at_public_limit": round(float(share_out_probability(fit, PUBLIC_CTV_LIMIT_M)), 3),
@@ -327,7 +355,7 @@ def main(argv: list[str] | None = None) -> None:
                          f"Days with daytime mean wave height below {fit['x50']:.2f} m, "
                          f"% of days, {WINDOW_YEARS[0]}-{WINDOW_YEARS[1]}")
     print(f"{args.area}: {len(table)} days ({period}), working hours {hours[0]:02d}-{hours[1]:02d} UTC, "
-          f"half the CTV fleet out at Hs {fit['x50']:.2f} m "
+          f"CTV wave limit (share out halves) {fit['x50']:.2f} m, calm-weather share {fit['ceiling']:.0%} "
           f"(95% CI {fit['x50_ci95'][0]:.2f}-{fit['x50_ci95'][1]:.2f}), "
           f"public limit {PUBLIC_CTV_LIMIT_M} m -> {REPORT_JSON.relative_to(ROOT).as_posix()}")
 
