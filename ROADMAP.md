@@ -7,10 +7,10 @@ a simple baseline before any model, and honest limitations.
 ## B1 · Skeleton and wind farm dictionary
 
 - [x] Repository skeleton: package, offline tests, `requirements.txt`, README, roadmap, CI.
-- [ ] Farm dictionary from the Stamdataregister (Excel; X/Y to WGS84 with `pyproj`)
+- [x] Farm dictionary from the Stamdataregister (Excel; X/Y to WGS84 with `pyproj`)
       and EMODnet boundaries (WFS `emodnet:windfarmspoly`).
-- [ ] `data/farms.csv`: name, capacity, year, centre, bounding box. `data/farms.geojson`: boundaries.
-- [ ] Turbine maker and owner only as metadata, each with a `source_url`.
+- [x] `data/farms.csv`: name, capacity, year, centre, bounding box. `data/farms.geojson`: boundaries.
+- [x] Turbine maker only as metadata, with a source URL. Owner left out: no source used here has it.
 
 ## B2 · Weather per farm
 
