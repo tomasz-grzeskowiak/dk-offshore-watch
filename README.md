@@ -2,7 +2,7 @@
 
 **How does the weather affect work at Danish offshore wind farms?** When do service vessels go out to the farms, at what wave height do they stop going, and how does that change through the year? This project answers these questions with public data only: wind farm registers, weather and wave data, and ship positions (AIS) from the Danish Maritime Authority.
 
-> **Status: work in progress.** Steps B1–B3 of the [roadmap](ROADMAP.md) are done: the wind farm dictionary, hourly weather per farm and one month of ship positions at Horns Rev. Next: vessel visits per farm and class.
+> **Status: work in progress.** Steps B1–B4 of the [roadmap](ROADMAP.md) are done: the wind farm dictionary, hourly weather per farm, one month of ship positions at Horns Rev and the daily vessel visits. Next: weather windows.
 
 [![Tests](https://github.com/tomasz-grzeskowiak/dk-offshore-watch/actions/workflows/tests.yml/badge.svg)](https://github.com/tomasz-grzeskowiak/dk-offshore-watch/actions/workflows/tests.yml)
 
@@ -93,6 +93,28 @@ Limitations:
 - The CSV timestamps have no time zone; DMA's file description does not state one. They are treated as UTC: each daily file runs from 00:00 to 23:59.
 - DMA keeps the historical files online as open data "for a limited period of time", so a full re-run may not be possible forever.
 
+## Vessel visits
+
+`python -m dkoffshore.visits` turns the positions into visits and publishes daily counts.
+
+- **Farm zone:** the EMODnet boundary plus 500 m.
+- **Visit:** positions of one vessel in one farm zone with no gap over 60 minutes, lasting at least 15 minutes. Shorter stays are ships passing through.
+- **Vessel class** from the length in AIS, with ranges from public sources:
+  - **CTV** (crew transfer vessel), 15–40 m. Typical CTVs are 18 to just over 30 m, most of them 24–27 m ([BMT](https://www.bmt.org/industries/specialised-ship-design/offshore-energy/); [4C Offshore, "Assessment of Trends in the European CTV Market", 2019](https://infrastructure.planninginspectorate.gov.uk/wp-content/ipc/uploads/projects/TR010023/TR010023-000932-Associated%20British%20Ports%20-%20Annex%205%20-%20Assessment%20of%20Trends%20in%20the%20European%20CTV%20Market,%204C%20Offshore%20Limited%20(5%20April%202019).pdf)).
+  - **SOV** (service operation vessel), 45–120 m. Typically about 80 m; small walk-to-work designs are 47–60 m ([Spinergie in Offshore Magazine](https://www.offshore-mag.com/what-is/article/55358483/spinergie-what-is-an-sov); [Damen SOV 6017](https://damen.com/vessels/offshore/service-operation-vessels/sov-6017-walk-to-work-vessel); [Ulstein SX250](https://ulstein.com/vessels/csov-sov-vessel/sx250)).
+  - **other:** everything else, and vessels whose AIS ship type rules out wind farm service (fishing, sailing, pleasure, search and rescue, military, ...).
+
+  In September 2025 the lengths of the vessels that visited Horns Rev fall into clear groups: 19–33 m, then nothing until 57 m (a rescue vessel) and 93 m.
+
+**What is published** ([`data/aggregates/visits_daily.csv`](data/aggregates/visits_daily.csv)): per day, **area** (Horns Rev I–III together) and service class (CTV, SOV), the number of vessels with a visit, the number of visits, the hours spent in the farm zones, and `fleet_size_month`, the number of different vessels of that class in the area that month. Days without any visit are included with zeros.
+
+Rules, because a farm is served by only a few vessels:
+
+- Counts are published per area, not per farm. At Horns Rev each crew transfer vessel works at one farm, so a count per farm would describe one to three vessels.
+- A class is published for a month only if at least 3 different vessels of that class visited the area. In September 2025 that is true for CTVs (7 vessels) but not for SOVs (1 vessel), so SOVs are not published.
+- The class "other" and a total over all classes are never published: the total minus the CTV count would reveal the rest.
+- A test checks that every published row covers at least 3 vessels.
+
 ## Run locally
 
 Windows PowerShell:
@@ -105,6 +127,7 @@ pytest                                   # offline tests
 python -m dkoffshore.farms --download    # fetch the register and the boundaries, build data/farms.*
 python -m dkoffshore.weather             # waves and wind for every farm, 2022-2025 (about 10 minutes)
 python -m dkoffshore.ais --area horns-rev --start 2025-09-01 --end 2025-10-01   # 19.7 GB download, about 25 minutes
+python -m dkoffshore.visits --area horns-rev   # visits (local) and data/aggregates/visits_daily.csv
 ```
 
 macOS / Linux: `source .venv/bin/activate` instead of the second line. Python 3.14.
@@ -118,6 +141,7 @@ dkoffshore/       download and process the data
   farms.py        wind farm dictionary: python -m dkoffshore.farms
   privacy.py      check that committed data has no vessel identifiers
   store.py        monthly CSV files of hourly data
+  visits.py       vessel visits, vessel class and the published daily counts
   weather.py      waves and wind per farm: python -m dkoffshore.weather
 data/             farm dictionary, weather and aggregated data, committed
 data/raw/         raw downloads, local only (git ignores it)
