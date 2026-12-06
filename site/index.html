@@ -136,6 +136,7 @@
       <span><i class="sw-dash"></i>Reference lines</span>
     </div>
     <div id="share-chart"></div>
+    <div id="seasons"></div>
     <details>
       <summary>Show as a table</summary>
       <div id="share-table"></div>
@@ -185,6 +186,12 @@
     <h2>Will the boats go out tomorrow?</h2>
     <p id="forecast-text"></p>
     <div id="forecast-table"></div>
+    <h3>The test period day by day</h3>
+    <div class="legend">
+      <span><i class="sw-box" style="background:var(--ctv)"></i>CTVs that went out</span>
+      <span><i class="sw-line" style="background:var(--text)"></i>Model</span>
+    </div>
+    <div id="forecast-chart"></div>
     <p class="sub" id="forecast-note"></p>
   </section>
 
@@ -196,7 +203,7 @@
       <dt>SOV</dt><dd>Service operation vessel, 45–120 m, which stays at the farm for weeks and works in much higher waves. Not shown: fewer than 3 were seen at Horns Rev in a month, too few to publish.</dd>
       <dt>Wave height</dt><dd>Significant wave height (Hs): the mean height of the highest third of the waves, from the Météo-France wave model. "Working day" is <span id="work-hours"></span> UTC: from the hour when the earliest 10 % of CTV days start to the hour when 90 % have ended.</dd>
       <dt>Share of the fleet out</dt><dd>CTVs with a visit that day / CTVs seen in the area that month.</dd>
-      <dt>Limit from the data</dt><dd>A logistic curve fitted to the share of the fleet out against the wave height, one observation per vessel and day. The limit is where the curve crosses 50 %. A bootstrap over days gives the 95 % interval.</dd>
+      <dt>Limit from the data</dt><dd>An S-shaped (logistic) curve fitted to the share of the fleet out against the wave height, one observation per vessel and day. The top of the curve is the share out in calm weather, which is below 100 % when there is less work, for example in winter. The limit is the wave height where the share out falls to half of that top. A bootstrap over days gives the 95 % interval.</dd>
       <dt>Workable day</dt><dd>A day whose mean wave height over the working day is below the limit. Computed for every farm from the waves of 2022–2025.</dd>
     </dl>
     <h3>Limitations</h3>
@@ -259,7 +266,7 @@ const fmt = (v, d = 0) => v == null || Number.isNaN(v) ? "–" : v.toFixed(d);
 const pct = (v) => v == null ? "–" : Math.round(100 * v) + " %";
 function longDate(iso) { return new Date(iso + "T12:00:00Z").toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric" }); }
 function monthName(ym) { return new Date(ym + "-15T12:00:00Z").toLocaleDateString("en-GB", { month: "long", year: "numeric" }); }
-const logistic = (x) => 1 / (1 + Math.exp(-(DATA.fit.intercept + DATA.fit.slope * x)));
+const logistic = (x) => (DATA.fit.ceiling ?? 1) / (1 + Math.exp(-(DATA.fit.intercept + DATA.fit.slope * x)));
 function isDark() {
   const t = document.documentElement.dataset.theme;
   return t ? t === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
@@ -287,7 +294,7 @@ function renderHero() {
   const compare = pub >= lo && pub <= hi ? `That agrees with the ${fmt(pub, 1)} m limit for CTVs in the research literature.`
     : r.hs50_m < pub ? `That is a little below the ${fmt(pub, 1)} m limit for CTVs in the research literature: crews stay in port before the boat reaches its limit.`
     : `That is above the ${fmt(pub, 1)} m limit for CTVs in the research literature.`;
-  $("#hero-why").innerHTML = `Half of the CTV fleet goes out when the mean significant wave height over the working day is ${fmt(r.hs50_m, 2)} m. ${compare}`;
+  $("#hero-why").innerHTML = `In calm weather about ${pct(DATA.fit.ceiling)} of the CTV fleet goes out. When the mean significant wave height over the working day reaches ${fmt(r.hs50_m, 2)} m, only half as many do. ${compare}`;
   const calm = DATA.daily.filter((d) => d.hs_work_mean < 1), rough = DATA.daily.filter((d) => d.hs_work_mean >= 1.75);
   const share = (ds) => ds.length ? ds.reduce((s, d) => s + d.ctv_out, 0) / ds.reduce((s, d) => s + d.ctv_fleet, 0) : null;
   const facts = [
@@ -459,14 +466,45 @@ function renderForecast() {
   $("#forecast").classList.remove("hidden"); $("#toc-forecast").classList.remove("hidden");
   $("#forecast-text").innerHTML = f.summary_html || "";
   if (f.models) {
-    $("#forecast-table").innerHTML = `<table><tr><th>Method</th><th>Mean error (CTVs)</th><th>Right on "most go out" days</th></tr>` +
+    $("#forecast-table").innerHTML = `<table><tr><th>Method</th><th>Mean error, vessels per day</th><th>"Most of the fleet goes out": right on</th></tr>` +
       f.models.map((m) => `<tr><td>${m.name}</td><td>${fmt(m.mae_vessels, 2)}</td><td>${pct(m.accuracy_majority)}</td></tr>`).join("") + "</table>";
   }
   $("#forecast-note").textContent = f.note || "";
+  const days = f.daily_test || [], target = $("#forecast-chart"); target.innerHTML = "";
+  if (!days.length) return;
+  const W = width(target), H = 170, L = 44, R = 12, T = 8, B = 22, bw = (W - L - R) / days.length;
+  const top = Math.max(...days.map((d) => Math.max(d.actual, d.model)), 1);
+  const y = (v) => T + (H - T - B) * (1 - v / top), xa = (i) => L + i * bw;
+  const svg = el("svg", { class: "chart", viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "CTVs out and the model, test period" }, target);
+  const grid = el("g", { class: "grid" }, svg);
+  for (let v = 0; v <= top; v += top > 8 ? 4 : 2) { el("line", { x1: L, x2: W - R, y1: y(v), y2: y(v) }, grid); text(svg, L - 6, y(v) + 4, v, { "text-anchor": "end" }); }
+  days.forEach((d, i) => {
+    if (d.actual > 0) el("rect", { x: xa(i), y: y(d.actual), width: Math.max(bw - (bw > 4 ? 1 : 0), 0.8), height: y(0) - y(d.actual), fill: "var(--ctv)" }, svg);
+    if (+d.date.slice(8) === 1) text(svg, xa(i), H - B + 14, MONTHS[+d.date.slice(5, 7) - 1], { "text-anchor": "start" });
+  });
+  let path = "";
+  days.forEach((d, i) => { path += `${i ? "L" : "M"}${(xa(i) + bw / 2).toFixed(1)},${y(d.model).toFixed(1)}`; });
+  el("path", { d: path, fill: "none", stroke: "var(--text)", "stroke-width": 1.5, "stroke-linejoin": "round" }, svg);
+  const area = el("rect", { x: L, y: T, width: W - L - R, height: H - T - B, fill: "transparent" }, svg);
+  area.addEventListener("mousemove", (e) => {
+    const box = svg.getBoundingClientRect(), i = Math.max(0, Math.min(days.length - 1, Math.floor(((e.clientX - box.left) * W / box.width - L) / bw)));
+    showTip(e, `<b>${longDate(days[i].date)}</b><br>went out: ${days[i].actual}<br>model: ${fmt(days[i].model, 1)}`);
+  });
+  area.addEventListener("mouseleave", hideTip);
+}
+
+function renderSeasons() {
+  const s = DATA.report.hs50_by_season || {};
+  const names = Object.keys(s);
+  if (names.length < 2) { $("#seasons").innerHTML = ""; return; }
+  $("#seasons").innerHTML = `<h3>By season</h3><p class="sub">The same curve fitted for each season separately. ` +
+    `"Out in calm weather" is the top of the curve: how much work there was, apart from the waves. The wave limit is where the share out falls to half of it.</p>` +
+    `<table><tr><th>Season</th><th>Days</th><th>Out in calm weather</th><th>Wave limit</th><th>95 % interval</th></tr>` +
+    names.map((n) => `<tr><td>${n}</td><td>${s[n].n_days}</td><td>${pct(s[n].ceiling)}</td><td>${fmt(s[n].hs50_m, 2)} m</td><td>${fmt(s[n].ci95_m[0], 2)}–${fmt(s[n].ci95_m[1], 2)} m</td></tr>`).join("") + "</table>";
 }
 
 // ---------- theme and start ----------
-function renderAll() { renderHero(); renderShare(); renderMonths(); renderDays(); renderWorkable(); renderForecast(); }
+function renderAll() { renderHero(); renderShare(); renderSeasons(); renderMonths(); renderDays(); renderWorkable(); renderForecast(); }
 const savedTheme = localStorage.getItem("dkow-theme");
 if (savedTheme) document.documentElement.dataset.theme = savedTheme;
 $("#theme").addEventListener("click", () => {
@@ -477,7 +515,7 @@ $("#theme").addEventListener("click", () => {
 });
 $$("#limits button").forEach((b) => b.addEventListener("click", () => { state.limit = b.dataset.limit; renderWorkable(); }));
 let resizeTimer;
-window.addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { if (DATA) { renderShare(); renderDays(); } }, 150); });
+window.addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { if (DATA) { renderShare(); renderDays(); renderForecast(); } }, 150); });
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => DATA && renderWorkable());
 
 fetch("data/offshore.json").then((r) => r.json()).then((data) => {

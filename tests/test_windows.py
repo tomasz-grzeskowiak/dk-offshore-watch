@@ -46,9 +46,9 @@ def test_area_hourly_averages_the_farms():
     assert len(out) == 24 and (out["wave_height_m"] == 2.0).all()
 
 
-def synthetic_table(hs50=1.4, slope=-5.0, fleet=10):
+def synthetic_table(hs50=1.4, slope=-5.0, fleet=10, ceiling=1.0):
     hs = np.round(np.arange(0.2, 3.2, 0.05), 2)
-    share = 1 / (1 + np.exp(-(slope * (hs - hs50))))
+    share = ceiling / (1 + np.exp(-(slope * (hs - hs50))))
     return pd.DataFrame({"date": pd.date_range("2025-01-01", periods=len(hs)).date, "hs_work_mean": hs,
                          "vessels": np.round(share * fleet).astype(int), "fleet_size_month": fleet})
 
@@ -59,7 +59,13 @@ def test_fit_threshold_recovers_the_wave_height_where_half_go_out():
     assert fit["slope"] < 0
     low, high = fit["x50_ci95"]
     assert low < fit["x50"] < high
-    assert windows.share_out_probability(fit, fit["x50"]) == pytest.approx(0.5)
+    assert windows.share_out_probability(fit, fit["x50"]) == pytest.approx(fit["ceiling"] / 2)
+
+
+def test_fit_threshold_keeps_less_work_apart_from_the_wave_limit():
+    fit = windows.fit_threshold(synthetic_table(fleet=40, ceiling=0.6), n_boot=0)
+    assert fit["ceiling"] == pytest.approx(0.6, abs=0.03)
+    assert fit["x50"] == pytest.approx(1.4, abs=0.08)
 
 
 def test_activity_table_joins_counts_and_weather_for_one_class():
@@ -92,3 +98,10 @@ def test_workable_days_monthly_per_threshold_with_year_spread_and_reliability_fl
     assert (row["share_min_year"], row["share_max_year"]) == (0.5, 0.75)
     assert bool(row["wave_data_reliable"]) is True
     assert not out[out["farm_id"] == "ronland"]["wave_data_reliable"].any()
+
+
+def test_fit_by_season_skips_seasons_with_too_few_days():
+    t = synthetic_table()                       # 60 days from 1 January: winter and early spring
+    out = windows.fit_by_season(t, min_days=25, n_boot=20)
+    assert list(out) == ["Winter (Dec-Feb)"]
+    assert out["Winter (Dec-Feb)"]["n_days"] == 59
