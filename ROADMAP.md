@@ -14,8 +14,9 @@ a simple baseline before any model, and honest limitations.
 
 ## B2 · Weather per farm
 
-- [ ] Open-Meteo Marine API and Historical Weather API: wave height and wind, hourly, several years, for each farm.
-- [ ] Monthly files, offline tests.
+- [x] Open-Meteo Marine API and Historical Weather API: wave height and wind, hourly, 2022–2025, for each farm.
+      Models pinned (MFWAM, ECMWF IFS), sea grid cells.
+- [x] Monthly files, offline tests.
 
 ## B3 · AIS MVP
 
