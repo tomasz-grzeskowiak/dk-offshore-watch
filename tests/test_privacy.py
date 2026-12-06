@@ -1,0 +1,47 @@
+"""Only aggregated data may be committed: no MMSI, IMO, call signs or vessel names."""
+
+import json
+from pathlib import Path
+
+import pandas as pd
+import pytest
+
+from dkoffshore.privacy import assert_no_identifiers, identifying_columns, scan
+
+DATA_DIR = Path(__file__).resolve().parents[1] / "data"
+
+
+def test_committed_data_has_no_vessel_identifiers():
+    assert scan(DATA_DIR) == {}
+
+
+def test_identifying_columns_ignores_case_and_separators():
+    cols = ["date", "farm", "vessel_class", "visits", "MMSI", "Ship Name", "IMO-number", "Callsign"]
+    assert identifying_columns(cols) == ["MMSI", "Ship Name", "IMO-number", "Callsign"]
+
+
+def test_farm_and_class_columns_are_allowed():
+    assert identifying_columns(["name", "farm", "vessel_class", "capacity_mw", "owner"]) == []
+
+
+def test_assert_no_identifiers_raises():
+    with pytest.raises(ValueError, match="mmsi"):
+        assert_no_identifiers(["date", "mmsi"], "visits")
+
+
+def test_scan_finds_identifiers_in_csv_geojson_and_parquet_but_skips_raw(tmp_path):
+    (tmp_path / "aggregates").mkdir()
+    (tmp_path / "raw").mkdir()
+    pd.DataFrame({"date": ["2024-01-01"], "visits": [3]}).to_csv(tmp_path / "aggregates" / "ok.csv", index=False)
+    pd.DataFrame({"date": ["2024-01-01"], "mmsi": [1]}).to_csv(tmp_path / "aggregates" / "bad.csv", index=False)
+    pd.DataFrame({"mmsi": [1]}).to_parquet(tmp_path / "aggregates" / "bad.parquet")
+    pd.DataFrame({"mmsi": [1]}).to_csv(tmp_path / "raw" / "ais.csv", index=False)
+    geo = {"type": "FeatureCollection",
+           "features": [{"type": "Feature", "geometry": None, "properties": {"name": "X", "ShipName": "Y"}}]}
+    (tmp_path / "tracks.geojson").write_text(json.dumps(geo), encoding="utf-8")
+
+    assert scan(tmp_path) == {
+        "aggregates/bad.csv": ["mmsi"],
+        "aggregates/bad.parquet": ["mmsi"],
+        "tracks.geojson": ["ShipName"],
+    }

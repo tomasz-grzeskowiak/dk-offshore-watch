@@ -1,0 +1,44 @@
+# Roadmap
+
+Small steps, each ending with something that works. Data rules for every step:
+a fixed analysis period so the findings do not move, splits by time and never at random,
+a simple baseline before any model, and honest limitations.
+
+## B1 · Skeleton and wind farm dictionary
+
+- [x] Repository skeleton: package, offline tests, `requirements.txt`, README, roadmap, CI.
+- [ ] Farm dictionary from the Stamdataregister (Excel; X/Y to WGS84 with `pyproj`)
+      and EMODnet boundaries (WFS `emodnet:windfarmspoly`).
+- [ ] `data/farms.csv`: name, capacity, year, centre, bounding box. `data/farms.geojson`: boundaries.
+- [ ] Turbine maker and owner only as metadata, each with a `source_url`.
+
+## B2 · Weather per farm
+
+- [ ] Open-Meteo Marine API and Historical Weather API: wave height and wind, hourly, several years, for each farm.
+- [ ] Monthly files, offline tests.
+
+## B3 · AIS MVP
+
+- [ ] One farm (Horns Rev), one month of DMA AIS data.
+- [ ] Filter the large CSV files to the farm's bounding box with DuckDB, save to Parquet (local only).
+
+## B4 · Visits
+
+- [ ] `visits` table: a vessel enters the farm area, time spent there.
+- [ ] Vessel class from length: `CTV`, `SOV`, `other`.
+- [ ] Commit aggregates only (visits per day, farm and class), no MMSI.
+      Check small cells: with one SOV per farm, a daily count can point to a single vessel.
+
+## B5 · Weather windows
+
+- [ ] At what wave height do vessels stop going out? Computed from the data.
+- [ ] Compare with thresholds from public sources.
+
+## B6 · Website
+
+- [ ] GitHub Pages, aggregated data only.
+- [ ] Links to and from Danish Power Watch.
+
+## B7 · Optional: forecast
+
+- [ ] "Will vessels go out tomorrow?" from the wave forecast, against a simple baseline.

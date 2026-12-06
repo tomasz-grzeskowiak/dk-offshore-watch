@@ -1,0 +1,15 @@
+.venv/
+venv/
+__pycache__/
+.pytest_cache/
+.ipynb_checkpoints/
+.idea/
+.vscode/
+.DS_Store
+
+# Raw downloads (Excel, AIS CSV, Parquet) and anything with vessel identifiers stay local.
+# Only aggregated data outside data/raw/ is committed.
+data/raw/*
+!data/raw/.gitkeep
+*.parquet
+*.zip
