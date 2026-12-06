@@ -2,9 +2,11 @@
 
 **How does the weather affect work at Danish offshore wind farms?** When do service vessels go out to the farms, at what wave height do they stop going, and how does that change through the year? This project answers these questions with public data only: wind farm registers, weather and wave data, and ship positions (AIS) from the Danish Maritime Authority.
 
-> **Status: work in progress.** Steps B1–B5 of the [roadmap](ROADMAP.md) are done: the wind farm dictionary, hourly weather per farm, ship positions at Horns Rev, the daily vessel visits and the weather windows. Next: the website.
+> **Status: work in progress.** Steps B1–B6 of the [roadmap](ROADMAP.md) are done: the wind farm dictionary, hourly weather per farm, ship positions at Horns Rev, the daily vessel visits, the weather windows and the website. Next: a next-day forecast.
 
 [![Tests](https://github.com/tomasz-grzeskowiak/dk-offshore-watch/actions/workflows/tests.yml/badge.svg)](https://github.com/tomasz-grzeskowiak/dk-offshore-watch/actions/workflows/tests.yml)
+
+**Website:** [tomasz-grzeskowiak.github.io/dk-offshore-watch](https://tomasz-grzeskowiak.github.io/dk-offshore-watch/)
 
 Sister project: [Danish Power Watch](https://github.com/tomasz-grzeskowiak/dk-power-watch), which forecasts when Danish electricity is cleanest and cheapest.
 
@@ -141,6 +143,10 @@ Limitations:
 
 The numbers are in [`reports/weather_windows.json`](reports/weather_windows.json) and per wave-height bin in [`data/aggregates/ctv_activity_by_wave_height.csv`](data/aggregates/ctv_activity_by_wave_height.csv).
 
+## Website
+
+[`site/index.html`](site/index.html) is a single static page for GitHub Pages: the wave limit, the vessels out day by day next to the waves, and the workable days per farm, in light and dark mode. It reads one file, `site/data/offshore.json`, built by `python -m dkoffshore.site` from the published aggregates only. The workflow [`pages.yml`](.github/workflows/pages.yml) publishes the `site/` folder. The privacy test also checks the site data for vessel identifiers.
+
 ## Run locally
 
 Windows PowerShell:
@@ -155,6 +161,8 @@ python -m dkoffshore.weather             # waves and wind for every farm, 2022-2
 python -m dkoffshore.ais --area horns-rev --start 2025-09-01 --end 2025-10-01   # 19.7 GB download, about 25 minutes
 python -m dkoffshore.visits --area horns-rev   # visits (local) and data/aggregates/visits_daily.csv
 python -m dkoffshore.windows --area horns-rev  # wave threshold, workable days, reports/
+python -m dkoffshore.site                      # site/data/offshore.json for the website
+python -m http.server 8000 --directory site    # open http://localhost:8000
 ```
 
 macOS / Linux: `source .venv/bin/activate` instead of the second line. Python 3.14.
@@ -167,6 +175,7 @@ dkoffshore/       download and process the data
   api.py          HTTP client with retries on HTTP 429 and server errors
   farms.py        wind farm dictionary: python -m dkoffshore.farms
   privacy.py      check that committed data has no vessel identifiers
+  site.py         data file of the website
   store.py        monthly CSV files of hourly data
   visits.py       vessel visits, vessel class and the published daily counts
   weather.py      waves and wind per farm: python -m dkoffshore.weather
@@ -174,8 +183,9 @@ dkoffshore/       download and process the data
 data/             farm dictionary, weather and aggregated data, committed
 data/raw/         raw downloads, local only (git ignores it)
 reports/          results (JSON) and figures
+site/             the website (GitHub Pages)
 tests/            offline tests
-.github/workflows tests
+.github/workflows tests and website
 ```
 
 ## Author

@@ -1,0 +1,490 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DK Offshore Watch</title>
+<meta name="description" content="How the weather affects work at Danish offshore wind farms: at what wave height crew transfer vessels stop going out, and how many workable days each farm gets per month.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23257de0'/%3E%3Cpath d='M4 21c3 0 3-2 6-2s3 2 6 2 3-2 6-2 3 2 6 2v3c-3 0-3-2-6-2s-3 2-6 2-3-2-6-2-3 2-6 2z' fill='white'/%3E%3Cpath d='M16 4v13M16 9l-6-3M16 9l6-3M16 9v-5' stroke='white' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #f6f6f4; --surface: #ffffff; --text: #191919; --text-2: #666666; --line: #e4e4e0; --soft: #f1f1ee;
+    --ctv: #257de0;        /* series 1: vessels */
+    --wave: #f47230;       /* series 2: waves */
+    --ref: #666666;        /* reference lines */
+    --link: #257de0;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --bg: #111111; --surface: #191919; --text: #efefef; --text-2: #9c9c9c; --line: #2e2e2e; --soft: #222222;
+      --ctv: #338ced; --wave: #e76624; --ref: #9c9c9c; --link: #338ced;
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #111111; --surface: #191919; --text: #efefef; --text-2: #9c9c9c; --line: #2e2e2e; --soft: #222222;
+    --ctv: #338ced; --wave: #e76624; --ref: #9c9c9c; --link: #338ced;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 1040px; margin: 0 auto; padding: 24px 16px 48px; }
+  header { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: end; justify-content: space-between; }
+  h1 { font-size: 26px; margin: 0; letter-spacing: -0.01em; }
+  .lede { color: var(--text-2); margin: 4px 0 0; max-width: 66ch; }
+  h2 { font-size: 18px; margin: 0 0 4px; }
+  h3 { font-size: 15px; margin: 16px 0 4px; }
+  p { margin: 0 0 10px; }
+  .sub { color: var(--text-2); font-size: 14px; margin: 0 0 10px; }
+  a { color: var(--link); }
+  button { font: inherit; }
+  .seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--surface); }
+  .seg button { border: 0; background: none; color: var(--text-2); padding: 6px 12px; cursor: pointer; white-space: nowrap; }
+  .seg button + button { border-left: 1px solid var(--line); }
+  .seg button[aria-pressed="true"] { background: var(--text); color: var(--surface); }
+  .theme { border: 1px solid var(--line); background: var(--surface); color: var(--text-2); border-radius: 8px; padding: 6px 10px; cursor: pointer; }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 18px; margin-top: 16px; scroll-margin-top: 12px; }
+  nav.toc { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13px; margin-top: 12px; }
+  .controls { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+
+  .hero .answer { font-size: 28px; font-weight: 650; line-height: 1.25; margin: 2px 0 8px; letter-spacing: -0.01em; }
+  .hero .answer b { color: var(--ctv); }
+  .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-top: 12px; }
+  .fact { border-top: 1px solid var(--line); padding-top: 10px; }
+  .fact .label { font-size: 13px; color: var(--text-2); }
+  .fact .value { font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .fact .note { color: var(--text-2); font-size: 13px; }
+
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12px; color: var(--text-2); margin: 4px 0 6px; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .sw-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+  .sw-line { width: 18px; height: 2px; display: inline-block; border-radius: 1px; }
+  .sw-dash { width: 18px; height: 0; border-top: 1.5px dashed var(--ref); display: inline-block; }
+  .sw-box { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+
+  svg.chart { display: block; width: 100%; height: auto; overflow: visible; }
+  svg.chart text { fill: var(--text-2); font-size: 11px; font-family: inherit; }
+  svg.chart text.strong { fill: var(--text); }
+  .grid line { stroke: var(--line); }
+
+  .heat { display: grid; grid-template-columns: 160px repeat(12, 1fr); gap: 2px; font-size: 11px; }
+  .heat .lab { color: var(--text-2); padding-right: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; align-items: center; font-size: 12px; }
+  .heat .m { color: var(--text-2); text-align: center; font-size: 11px; }
+  .heat .c { height: 24px; border-radius: 3px; display: flex; align-items: center; justify-content: center; font-variant-numeric: tabular-nums; cursor: default; }
+  .heat .c.na { background: repeating-linear-gradient(45deg, var(--soft), var(--soft) 4px, var(--surface) 4px, var(--surface) 8px); color: var(--text-2); }
+  .heat .group { grid-column: 1 / -1; font-size: 12px; color: var(--text-2); margin-top: 8px; font-weight: 600; }
+  .scale { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text-2); flex-wrap: wrap; margin: 6px 0 10px; }
+  .scale i { display: inline-block; width: 140px; height: 9px; border-radius: 5px; }
+  @media (max-width: 640px) {
+    .heat { grid-template-columns: 96px repeat(12, 1fr); } .heat .c { height: 20px; font-size: 9px; }
+    .hero .answer { font-size: 22px; } .seg button { padding: 6px 8px; }
+  }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+  th, td { text-align: right; padding: 4px 8px; border-bottom: 1px solid var(--line); }
+  th:first-child, td:first-child { text-align: left; }
+  th { color: var(--text-2); font-weight: 500; }
+  details summary { cursor: pointer; color: var(--text-2); font-size: 13px; margin-top: 8px; }
+  details[open] summary { margin-bottom: 8px; }
+  .scroll { max-height: 360px; overflow: auto; }
+  dl { margin: 0; display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; font-size: 14px; }
+  dt { font-weight: 600; }
+  dd { margin: 0; color: var(--text-2); }
+  @media (max-width: 600px) { dl { grid-template-columns: 1fr; gap: 0; } dd { margin-bottom: 8px; } }
+  ul.list { margin: 0 0 10px; padding-left: 18px; font-size: 14px; }
+  ul.list li { margin-bottom: 6px; }
+  ul.list span { color: var(--text-2); }
+  .compare { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin: 12px 0; }
+  .compare > div { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+  .compare .title { font-size: 13px; color: var(--text-2); }
+  .compare .num { font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  footer { color: var(--text-2); font-size: 13px; margin-top: 28px; }
+  .tip { position: fixed; pointer-events: none; background: var(--text); color: var(--surface); padding: 6px 9px; border-radius: 6px;
+         font-size: 12px; line-height: 1.45; opacity: 0; transition: opacity .1s; font-variant-numeric: tabular-nums; z-index: 10; white-space: nowrap; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <h1>DK Offshore Watch</h1>
+      <p class="lede">How does the weather affect work at Danish offshore wind farms? Service boats bring technicians to the turbines, but only when the waves allow it. This page measures where that limit lies, from public ship positions and wave data.</p>
+    </div>
+    <button class="theme" id="theme" aria-label="Toggle dark mode">◐</button>
+  </header>
+  <nav class="toc" aria-label="Sections">
+    <a href="#threshold">The wave limit</a><a href="#days">Day by day</a><a href="#workable">Workable days per farm</a>
+    <a href="#forecast" id="toc-forecast" class="hidden">Will they go out tomorrow?</a>
+    <a href="#method">How it is measured</a><a href="#data">Data and privacy</a>
+  </nav>
+
+  <section class="card hero" id="hero" aria-live="polite">
+    <div class="sub" id="hero-when">Loading…</div>
+    <div class="answer" id="hero-answer"></div>
+    <p class="sub" id="hero-why"></p>
+    <div class="facts" id="hero-facts"></div>
+  </section>
+
+  <section class="card" id="threshold">
+    <h2>At what wave height do crew transfer vessels stay in port?</h2>
+    <p class="sub" id="threshold-sub"></p>
+    <div class="legend">
+      <span><i class="sw-dot" style="background:var(--ctv)"></i>Share of the fleet out, per 0.25 m of wave height (dot size = number of days)</span>
+      <span><i class="sw-line" style="background:var(--wave)"></i>Fitted curve</span>
+      <span><i class="sw-dash"></i>Reference lines</span>
+    </div>
+    <div id="share-chart"></div>
+    <details>
+      <summary>Show as a table</summary>
+      <div id="share-table"></div>
+    </details>
+  </section>
+
+  <section class="card" id="days">
+    <div class="controls">
+      <div>
+        <h2>Day by day</h2>
+        <p class="sub" style="margin:0" id="days-sub"></p>
+      </div>
+      <div class="seg" role="group" aria-label="Month" id="months"></div>
+    </div>
+    <div class="legend">
+      <span><i class="sw-box" style="background:var(--ctv)"></i>CTVs with a visit to the farms</span>
+      <span><i class="sw-box" style="background:var(--soft);outline:1px solid var(--line)"></i>CTVs seen in the area that month</span>
+    </div>
+    <div id="out-chart"></div>
+    <div class="legend" style="margin-top:10px">
+      <span><i class="sw-line" style="background:var(--wave)"></i>Wave height, mean over the working day (m)</span>
+      <span><i class="sw-dash"></i><span id="hs50-legend"></span></span>
+    </div>
+    <div id="wave-chart"></div>
+    <details>
+      <summary>Show as a table</summary>
+      <div class="scroll" id="days-table"></div>
+    </details>
+  </section>
+
+  <section class="card" id="workable">
+    <div class="controls">
+      <div>
+        <h2>Workable days per farm</h2>
+        <p class="sub" style="margin:0" id="workable-sub"></p>
+      </div>
+      <div class="seg" role="group" aria-label="Wave limit" id="limits">
+        <button data-limit="data">Limit from the data</button><button data-limit="public">Public CTV limit, 1.5 m</button>
+      </div>
+    </div>
+    <div class="scale" id="heat-scale"></div>
+    <div class="heat" id="heat" role="table" aria-label="Share of workable days per farm and month"></div>
+    <p class="sub" style="margin-top:10px">Farms ordered from the fewest to the most workable days. Numbers are % of days. Hover a square for the range between the years 2022–2025.</p>
+  </section>
+
+  <section class="card hidden" id="forecast">
+    <h2>Will the boats go out tomorrow?</h2>
+    <p id="forecast-text"></p>
+    <div id="forecast-table"></div>
+    <p class="sub" id="forecast-note"></p>
+  </section>
+
+  <section class="card" id="method">
+    <h2>How is it measured?</h2>
+    <dl>
+      <dt>Visit</dt><dd>A vessel is inside a farm (its boundary plus 500 m) for at least 15 minutes, with no gap over 60 minutes in its positions. Shorter stays are ships passing through.</dd>
+      <dt>CTV</dt><dd>Crew transfer vessel: a fast boat of 15–40 m that brings technicians to the turbines and back in a day. Classes come from the length the ship reports, with ranges from public sources (BMT; 4C Offshore 2019).</dd>
+      <dt>SOV</dt><dd>Service operation vessel, 45–120 m, which stays at the farm for weeks and works in much higher waves. Not shown: fewer than 3 were seen at Horns Rev in a month, too few to publish.</dd>
+      <dt>Wave height</dt><dd>Significant wave height (Hs): the mean height of the highest third of the waves, from the Météo-France wave model. "Working day" is <span id="work-hours"></span> UTC: from the hour when the earliest 10 % of CTV days start to the hour when 90 % have ended.</dd>
+      <dt>Share of the fleet out</dt><dd>CTVs with a visit that day / CTVs seen in the area that month.</dd>
+      <dt>Limit from the data</dt><dd>A logistic curve fitted to the share of the fleet out against the wave height, one observation per vessel and day. The limit is where the curve crosses 50 %. A bootstrap over days gives the 95 % interval.</dd>
+      <dt>Workable day</dt><dd>A day whose mean wave height over the working day is below the limit. Computed for every farm from the waves of 2022–2025.</dd>
+    </dl>
+    <h3>Limitations</h3>
+    <ul class="list">
+      <li>One area (Horns Rev I–III) and one vessel class. Other farms only get the wave part.</li>
+      <li>The weather is the modelled weather of the day, not the forecast the crews decided on.</li>
+      <li>Not every calm day is a work day: planned campaigns, breakdowns and crew rotations also decide who goes out.</li>
+      <li>The wave model has cells of about 9 km. Rønland and Nissum Bredning lie in a fjord the model does not resolve, so they are left out of the workable days.</li>
+    </ul>
+  </section>
+
+  <section class="card" id="data">
+    <h2>Data and privacy</h2>
+    <ul class="list">
+      <li><a href="https://www.dma.dk/safety-at-sea/navigational-information/ais-data">Danish Maritime Authority, historical AIS data</a> <span>ship positions, one file per day. "Data from the Danish Maritime Authority are used".</span></li>
+      <li><a href="https://open-meteo.com/">Open-Meteo</a> <span>Marine API (Météo-France MFWAM wave model, Copernicus Marine Service) and Historical Weather API (ECMWF IFS), CC BY 4.0.</span></li>
+      <li><a href="https://ens.dk/analyser-og-statistik/data-oversigt-over-energisektoren">Danish Energy Agency, register of wind turbines</a> <span>farms, turbines and capacity.</span></li>
+      <li><a href="https://emodnet.ec.europa.eu/en/human-activities">EMODnet Human Activities</a> <span>wind farm boundaries, CC BY 4.0.</span></li>
+      <li><a href="https://arxiv.org/abs/2602.08787">Petersen et al. (2026)</a> <span>the public 1.5 m wave limit for CTVs.</span></li>
+    </ul>
+    <h3>What this page does not show</h3>
+    <p class="sub">No vessel names, no MMSI numbers, no tracks and no companies. Counts are per area (Horns Rev I, II and III together) and vessel class, and a class is shown for a month only if at least 3 different vessels of that class were there. The raw positions are processed on a local computer and never published.</p>
+  </section>
+
+  <footer>
+    <p id="updated"></p>
+    <p>Code: <a href="https://github.com/tomasz-grzeskowiak/dk-offshore-watch">github.com/tomasz-grzeskowiak/dk-offshore-watch</a> · Sister project: <a href="https://tomasz-grzeskowiak.github.io/dk-power-watch/">Danish Power Watch</a>, when Danish electricity is cleanest and cheapest · Made by <a href="https://tomasz-grzeskowiak.github.io/">Tomasz Grześkowiak</a>.</p>
+  </footer>
+</main>
+<div class="tip" id="tip" role="tooltip"></div>
+<script>
+const $ = (s) => document.querySelector(s);
+const $$ = (s) => Array.from(document.querySelectorAll(s));
+const NS = "http://www.w3.org/2000/svg";
+const tip = $("#tip");
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const state = { month: "all", limit: "data" };
+let DATA = null;
+
+// ---------- helpers ----------
+function el(name, attrs = {}, parent) {
+  const n = document.createElementNS(NS, name);
+  for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
+  if (parent) parent.appendChild(n);
+  return n;
+}
+function text(parent, x, y, s, attrs = {}) { const t = el("text", { x, y, ...attrs }, parent); t.textContent = s; return t; }
+function showTip(evt, html) {
+  tip.innerHTML = html; tip.style.opacity = 1;
+  const x = Math.min(evt.clientX + 12, window.innerWidth - tip.offsetWidth - 8);
+  tip.style.left = Math.max(8, x) + "px"; tip.style.top = Math.max(8, evt.clientY - tip.offsetHeight - 10) + "px";
+}
+function hideTip() { tip.style.opacity = 0; }
+function tipOn(node, html) {
+  node.addEventListener("mousemove", (e) => showTip(e, typeof html === "function" ? html(e) : html));
+  node.addEventListener("mouseleave", hideTip);
+}
+const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+const fmt = (v, d = 0) => v == null || Number.isNaN(v) ? "–" : v.toFixed(d);
+const pct = (v) => v == null ? "–" : Math.round(100 * v) + " %";
+function longDate(iso) { return new Date(iso + "T12:00:00Z").toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric" }); }
+function monthName(ym) { return new Date(ym + "-15T12:00:00Z").toLocaleDateString("en-GB", { month: "long", year: "numeric" }); }
+const logistic = (x) => 1 / (1 + Math.exp(-(DATA.fit.intercept + DATA.fit.slope * x)));
+function isDark() {
+  const t = document.documentElement.dataset.theme;
+  return t ? t === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+}
+// Sequential blue: light steps mean few workable days, dark steps many (reversed on a dark surface).
+const SEQ_LIGHT = ["#cce3fd", "#9dc8f7", "#6aabf1", "#338ced", "#2370cd", "#1757ac", "#0e3d7e"];
+const SEQ_DARK = ["#16263a", "#0f4a96", "#1b64be", "#257de0", "#519ced", "#84b9f3", "#cce3fd"];
+function seq(t) {
+  const stops = (isDark() ? SEQ_DARK : SEQ_LIGHT).map((h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)));
+  const x = Math.max(0, Math.min(1, t)) * (stops.length - 1), i = Math.min(Math.floor(x), stops.length - 2), f = x - i;
+  const rgb = stops[i].map((v, k) => Math.round(v + (stops[i + 1][k] - v) * f));
+  const lum = (0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2]) / 255;
+  return { bg: `rgb(${rgb.join(",")})`, fg: lum > 0.55 ? "#191919" : "#ffffff" };
+}
+function width(target) { return Math.max(target.clientWidth, 300); }
+
+// ---------- hero ----------
+function renderHero() {
+  const r = DATA.report, months = r.months;
+  const period = months.length > 1 ? `${monthName(months[0])} to ${monthName(months[months.length - 1])}` : monthName(months[0]);
+  const fleet = Math.max(...DATA.daily.map((d) => d.ctv_fleet));
+  $("#hero-when").textContent = `${DATA.area_name}, ${period}: ${DATA.fit.n_days} days, ${DATA.fit.n_vessel_days} vessel-days`;
+  $("#hero-answer").innerHTML = `Crew transfer vessels stop going out at about <b>${fmt(r.hs50_m, 1)} m</b> waves.`;
+  const [lo, hi] = r.hs50_ci95_m, pub = r.public_ctv_limit_m;
+  const compare = pub >= lo && pub <= hi ? `That agrees with the ${fmt(pub, 1)} m limit for CTVs in the research literature.`
+    : r.hs50_m < pub ? `That is a little below the ${fmt(pub, 1)} m limit for CTVs in the research literature: crews stay in port before the boat reaches its limit.`
+    : `That is above the ${fmt(pub, 1)} m limit for CTVs in the research literature.`;
+  $("#hero-why").innerHTML = `Half of the CTV fleet goes out when the mean significant wave height over the working day is ${fmt(r.hs50_m, 2)} m. ${compare}`;
+  const calm = DATA.daily.filter((d) => d.hs_work_mean < 1), rough = DATA.daily.filter((d) => d.hs_work_mean >= 1.75);
+  const share = (ds) => ds.length ? ds.reduce((s, d) => s + d.ctv_out, 0) / ds.reduce((s, d) => s + d.ctv_fleet, 0) : null;
+  const facts = [
+    ["Limit from the data", `${fmt(r.hs50_m, 2)} m`, `95 % interval ${fmt(r.hs50_ci95_m[0], 2)}–${fmt(r.hs50_ci95_m[1], 2)} m`],
+    ["Public CTV limit", `${fmt(r.public_ctv_limit_m, 1)} m`, `Petersen et al. 2026; ${pct(r.share_out_at_public_limit)} of the fleet still out there`],
+    ["Calm days (waves under 1 m)", pct(share(calm)), `of the CTVs went out, ${calm.length} days`],
+    ["Rough days (waves 1.75 m or more)", pct(share(rough)), `of the CTVs went out, ${rough.length} days`],
+  ];
+  $("#hero-facts").innerHTML = facts.map(([l, v, n]) =>
+    `<div class="fact"><div class="label">${l}</div><div class="value">${v}</div><div class="note">${n}</div></div>`).join("");
+  $("#threshold-sub").textContent = `Each dot groups the days with a similar wave height. Up to ${fleet} CTVs worked at Horns Rev in a month.`;
+  $("#work-hours").textContent = r.work_hours_utc.map((h) => String(h).padStart(2, "0") + ":00").join("–");
+  $("#hs50-legend").textContent = `Limit from the data, ${fmt(r.hs50_m, 2)} m`;
+}
+
+// ---------- share of the fleet out vs wave height ----------
+function renderShare() {
+  const target = $("#share-chart"); target.innerHTML = "";
+  const W = width(target), H = W < 520 ? 240 : 300, L = 44, R = 12, T = 34, B = 34;
+  const bins = DATA.by_wave, xmax = Math.max(4, Math.ceil(Math.max(...bins.map((b) => b.hs_to_m))));
+  const x = (v) => L + (W - L - R) * v / xmax, y = (v) => T + (H - T - B) * (1 - v);
+  const svg = el("svg", { class: "chart", viewBox: `0 0 ${W} ${H}`, role: "img",
+    "aria-label": "Share of the CTV fleet out against the wave height" }, target);
+  const grid = el("g", { class: "grid" }, svg);
+  for (const v of [0, 0.25, 0.5, 0.75, 1]) {
+    el("line", { x1: L, x2: W - R, y1: y(v), y2: y(v) }, grid);
+    text(svg, L - 6, y(v) + 4, Math.round(v * 100) + "%", { "text-anchor": "end" });
+  }
+  for (let v = 0; v <= xmax; v += 0.5) text(svg, x(v), H - B + 16, v % 1 ? "" : v + " m", { "text-anchor": "middle" });
+  text(svg, (L + W - R) / 2, H - 2, "Wave height, mean over the working day", { "text-anchor": "middle" });
+  // Reference lines with direct labels.
+  const refs = [[DATA.report.hs50_m, `limit from the data ${fmt(DATA.report.hs50_m, 2)} m`, "strong"],
+                [DATA.report.public_ctv_limit_m, `public CTV limit ${fmt(DATA.report.public_ctv_limit_m, 1)} m`, ""]];
+  refs.sort((a, b) => a[0] - b[0]);
+  refs.forEach(([v, label, cls], i) => {
+    el("line", { x1: x(v), x2: x(v), y1: T - 4, y2: H - B, stroke: "var(--ref)", "stroke-width": 1, "stroke-dasharray": "4 3" }, svg);
+    text(svg, x(v) + (i ? 4 : -4), T - 10, label, { "text-anchor": i ? "start" : "end", class: cls });
+  });
+  // Fitted curve.
+  let d = "";
+  for (let i = 0; i <= 200; i++) { const v = xmax * i / 200; d += `${i ? "L" : "M"}${x(v).toFixed(1)},${y(logistic(v)).toFixed(1)}`; }
+  el("path", { d, fill: "none", stroke: "var(--wave)", "stroke-width": 2 }, svg);
+  // Dots, area by number of days.
+  const maxDays = Math.max(...bins.map((b) => b.days));
+  for (const b of bins) {
+    const cx = x(b.hs_from_m + (b.hs_to_m - b.hs_from_m) / 2), cy = y(b.share_out);
+    const r = 4 + 7 * Math.sqrt(b.days / maxDays);
+    el("circle", { cx, cy, r, fill: "var(--ctv)", stroke: "var(--surface)", "stroke-width": 2 }, svg);
+    const hit = el("circle", { cx, cy, r: Math.max(r + 6, 12), fill: "transparent" }, svg);
+    tipOn(hit, `<b>${fmt(b.hs_from_m, 2)}–${fmt(b.hs_to_m, 2)} m</b><br>${b.days} days<br>` +
+      `${b.vessel_days_out} of ${b.vessel_days_possible} vessel-days out (${pct(b.share_out)})<br>fitted curve: ${pct(logistic((b.hs_from_m + b.hs_to_m) / 2))}`);
+  }
+  $("#share-table").innerHTML = `<table><tr><th>Wave height</th><th>Days</th><th>Vessel-days out</th><th>Possible</th><th>Share out</th></tr>` +
+    bins.map((b) => `<tr><td>${fmt(b.hs_from_m, 2)}–${fmt(b.hs_to_m, 2)} m</td><td>${b.days}</td><td>${b.vessel_days_out}</td><td>${b.vessel_days_possible}</td><td>${pct(b.share_out)}</td></tr>`).join("") + "</table>";
+}
+
+// ---------- day by day: vessels out (top) and waves (bottom), one shared time axis ----------
+function renderMonths() {
+  const months = [...new Set(DATA.daily.map((d) => d.date.slice(0, 7)))];
+  if (!months.includes(state.month)) state.month = months.length > 1 ? "all" : months[0];
+  const buttons = (months.length > 1 ? [["all", "All"]] : []).concat(months.map((m) => [m, MONTHS[+m.slice(5) - 1]]));
+  $("#months").innerHTML = buttons.map(([v, l]) => `<button data-month="${v}" aria-pressed="${v === state.month}">${l}</button>`).join("");
+  $$("#months button").forEach((b) => b.addEventListener("click", () => { state.month = b.dataset.month; renderMonths(); renderDays(); }));
+}
+function renderDays() {
+  const days = DATA.daily.filter((d) => state.month === "all" || d.date.startsWith(state.month));
+  const many = days.length > 62;
+  $("#days-sub").textContent = `${days.length} days. Hover a day to see its numbers.`;
+  const W = width($("#out-chart")), L = 44, R = 12;
+  const bw = (W - L - R) / days.length, gap = bw > 6 ? 2 : bw > 3 ? 1 : 0;
+  const xa = (i) => L + i * bw;
+  const fleetMax = Math.max(...days.map((d) => d.ctv_fleet));
+  const hsMax = Math.max(3, Math.ceil(Math.max(...days.map((d) => d.hs_work_mean))));
+  const tipHtml = (d) => `<b>${longDate(d.date)}</b><br>CTVs out: ${d.ctv_out} of ${d.ctv_fleet}<br>` +
+    `wave height: mean ${fmt(d.hs_work_mean, 2)} m, max ${fmt(d.hs_work_max, 2)} m<br>wind: ${fmt(d.wind_work_mean, 1)} m/s`;
+  const dateTicks = (svg, H, B) => {
+    days.forEach((d, i) => {
+      const day = +d.date.slice(8);
+      if (many ? day === 1 : (day === 1 || day % 7 === 1)) {
+        text(svg, xa(i) + bw / 2, H - B + 14, many ? MONTHS[+d.date.slice(5, 7) - 1] : `${day} ${MONTHS[+d.date.slice(5, 7) - 1]}`, { "text-anchor": many ? "start" : "middle" });
+      }
+    });
+  };
+  const hover = (svg, H, T, B) => {
+    const cross = el("rect", { x: 0, y: T, width: Math.max(bw, 1), height: H - T - B, fill: "var(--text)", opacity: 0, "pointer-events": "none" }, svg);
+    const area = el("rect", { x: L, y: T, width: W - L - R, height: H - T - B, fill: "transparent" }, svg);
+    area.addEventListener("mousemove", (e) => {
+      const box = svg.getBoundingClientRect(), px = (e.clientX - box.left) * W / box.width;
+      const i = Math.max(0, Math.min(days.length - 1, Math.floor((px - L) / bw)));
+      $$(".day-cross").forEach((c) => { c.setAttribute("x", xa(i)); c.setAttribute("opacity", 0.08); });
+      showTip(e, tipHtml(days[i]));
+    });
+    area.addEventListener("mouseleave", () => { $$(".day-cross").forEach((c) => c.setAttribute("opacity", 0)); hideTip(); });
+    cross.classList.add("day-cross");
+  };
+
+  // Vessels out.
+  let target = $("#out-chart"); target.innerHTML = "";
+  let H = 180, T = 8, B = 22;
+  let y = (v) => T + (H - T - B) * (1 - v / fleetMax);
+  let svg = el("svg", { class: "chart", viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "CTVs out per day" }, target);
+  let grid = el("g", { class: "grid" }, svg);
+  const step = fleetMax > 8 ? Math.ceil(fleetMax / 4) : 2;
+  for (let v = 0; v <= fleetMax; v += step) { el("line", { x1: L, x2: W - R, y1: y(v), y2: y(v) }, grid); text(svg, L - 6, y(v) + 4, v, { "text-anchor": "end" }); }
+  days.forEach((d, i) => {
+    const w = Math.max(bw - gap, 0.8);
+    el("rect", { x: xa(i), y: y(d.ctv_fleet), width: w, height: y(0) - y(d.ctv_fleet), fill: "var(--soft)" }, svg);
+    if (d.ctv_out > 0) el("rect", { x: xa(i), y: y(d.ctv_out), width: w, height: y(0) - y(d.ctv_out), fill: "var(--ctv)", rx: Math.min(2, w / 3) }, svg);
+  });
+  text(svg, L - 36, T + 4, "CTVs", { "text-anchor": "start" });
+  dateTicks(svg, H, B); hover(svg, H, T, B);
+
+  // Waves.
+  target = $("#wave-chart"); target.innerHTML = "";
+  H = 150; T = 8; B = 22;
+  y = (v) => T + (H - T - B) * (1 - v / hsMax);
+  svg = el("svg", { class: "chart", viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Wave height per day" }, target);
+  grid = el("g", { class: "grid" }, svg);
+  for (let v = 0; v <= hsMax; v += 1) { el("line", { x1: L, x2: W - R, y1: y(v), y2: y(v) }, grid); text(svg, L - 6, y(v) + 4, v + " m", { "text-anchor": "end" }); }
+  const lim = DATA.report.hs50_m;
+  el("line", { x1: L, x2: W - R, y1: y(lim), y2: y(lim), stroke: "var(--ref)", "stroke-dasharray": "4 3" }, svg);
+  let d = "";
+  days.forEach((day, i) => { d += `${i ? "L" : "M"}${(xa(i) + bw / 2).toFixed(1)},${y(day.hs_work_mean).toFixed(1)}`; });
+  el("path", { d, fill: "none", stroke: "var(--wave)", "stroke-width": 2, "stroke-linejoin": "round" }, svg);
+  if (!many) days.forEach((day, i) => el("circle", { cx: xa(i) + bw / 2, cy: y(day.hs_work_mean), r: 3, fill: "var(--wave)", stroke: "var(--surface)", "stroke-width": 1.5 }, svg));
+  dateTicks(svg, H, B); hover(svg, H, T, B);
+
+  $("#days-table").innerHTML = `<table><tr><th>Day</th><th>CTVs out</th><th>CTVs that month</th><th>Waves, mean</th><th>Waves, max</th><th>Wind</th></tr>` +
+    days.map((x) => `<tr><td>${longDate(x.date)}</td><td>${x.ctv_out}</td><td>${x.ctv_fleet}</td><td>${fmt(x.hs_work_mean, 2)} m</td><td>${fmt(x.hs_work_max, 2)} m</td><td>${fmt(x.wind_work_mean, 1)} m/s</td></tr>`).join("") + "</table>";
+}
+
+// ---------- workable days heat map ----------
+function renderWorkable() {
+  $$("#limits button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.limit === state.limit));
+  const rows = DATA.workable.filter((r) => r.threshold === state.limit);
+  const limit = rows[0].threshold_m;
+  $("#workable-sub").textContent = `Share of days in each month, 2022–2025, with a mean wave height over the working day below ${fmt(limit, 2)} m.`;
+  const names = Object.fromEntries(DATA.farms.map((f) => [f.farm_id, f.name]));
+  const byFarm = {};
+  for (const r of rows) (byFarm[r.farm_id] ||= {})[r.month] = r;
+  const avg = (id) => Object.values(byFarm[id]).reduce((s, r) => s + r.share, 0) / 12;
+  const reliable = Object.keys(byFarm).filter((id) => byFarm[id][1].wave_data_reliable).sort((a, b) => avg(a) - avg(b));
+  const unreliable = Object.keys(byFarm).filter((id) => !byFarm[id][1].wave_data_reliable);
+  const heat = $("#heat"); heat.innerHTML = "";
+  const add = (cls, html, attrs = {}) => { const n = document.createElement("div"); n.className = cls; n.innerHTML = html; Object.assign(n, attrs); heat.appendChild(n); return n; };
+  add("m", ""); MONTHS.forEach((m) => add("m", m));
+  for (const id of reliable) {
+    add("lab", names[id] || id, { title: names[id] || id });
+    for (let m = 1; m <= 12; m++) {
+      const r = byFarm[id][m], c = seq(r.share);
+      const cell = add("c", Math.round(100 * r.share));
+      cell.style.background = c.bg; cell.style.color = c.fg;
+      tipOn(cell, `<b>${names[id]}, ${MONTHS[m - 1]}</b><br>${r.workable_days} of ${r.days} days workable (${pct(r.share)})<br>` +
+        `driest to roughest year: ${pct(r.share_max_year)} to ${pct(r.share_min_year)}`);
+    }
+  }
+  if (unreliable.length) {
+    add("group", "No reliable wave data (fjord)");
+    for (const id of unreliable) { add("lab", names[id] || id); for (let m = 1; m <= 12; m++) add("c na", ""); }
+  }
+  const g = [0, 0.25, 0.5, 0.75, 1].map((t) => seq(t).bg).join(",");
+  $("#heat-scale").innerHTML = `<span>0 % of days</span><i style="background:linear-gradient(90deg,${g})"></i><span>100 % of days workable</span>`;
+}
+
+// ---------- forecast (step B7, if present) ----------
+function renderForecast() {
+  const f = DATA.forecast;
+  if (!f) return;
+  $("#forecast").classList.remove("hidden"); $("#toc-forecast").classList.remove("hidden");
+  $("#forecast-text").innerHTML = f.summary_html || "";
+  if (f.models) {
+    $("#forecast-table").innerHTML = `<table><tr><th>Method</th><th>Mean error (CTVs)</th><th>Right on "most go out" days</th></tr>` +
+      f.models.map((m) => `<tr><td>${m.name}</td><td>${fmt(m.mae_vessels, 2)}</td><td>${pct(m.accuracy_majority)}</td></tr>`).join("") + "</table>";
+  }
+  $("#forecast-note").textContent = f.note || "";
+}
+
+// ---------- theme and start ----------
+function renderAll() { renderHero(); renderShare(); renderMonths(); renderDays(); renderWorkable(); renderForecast(); }
+const savedTheme = localStorage.getItem("dkow-theme");
+if (savedTheme) document.documentElement.dataset.theme = savedTheme;
+$("#theme").addEventListener("click", () => {
+  const next = isDark() ? "light" : "dark";
+  document.documentElement.dataset.theme = next;
+  try { localStorage.setItem("dkow-theme", next); } catch (e) {}
+  renderWorkable();
+});
+$$("#limits button").forEach((b) => b.addEventListener("click", () => { state.limit = b.dataset.limit; renderWorkable(); }));
+let resizeTimer;
+window.addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { if (DATA) { renderShare(); renderDays(); } }, 150); });
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => DATA && renderWorkable());
+
+fetch("data/offshore.json").then((r) => r.json()).then((data) => {
+  DATA = data;
+  renderAll();
+  $("#updated").textContent = `Data built ${data.generated_utc.replace("T", " ").replace("Z", " UTC")}.`;
+}).catch((e) => { $("#hero-answer").textContent = "Could not load the data."; console.error(e); });
+</script>
+</body>
+</html>

@@ -13,3 +13,4 @@ data/raw/*
 !data/raw/.gitkeep
 *.parquet
 *.zip
+.claude/
