@@ -40,8 +40,9 @@ a simple baseline before any model, and honest limitations.
 
 ## B6 · Website
 
-- [ ] GitHub Pages, aggregated data only.
-- [ ] Links to and from Danish Power Watch.
+- [x] GitHub Pages, aggregated data only (`site/`, workflow `pages.yml`).
+- [x] Link to Danish Power Watch.
+- [ ] Link back from Danish Power Watch (a change in that repository).
 
 ## B7 · Optional: forecast
 

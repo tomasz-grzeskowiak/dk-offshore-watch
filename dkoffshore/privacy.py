@@ -39,19 +39,22 @@ def assert_no_identifiers(columns: Iterable[str], what: str = "table") -> None:
         raise ValueError(f"{what} has vessel identifiers {bad}; only aggregated data may leave data/raw/")
 
 
+def _json_keys(doc) -> set[str]:
+    """Every key at any depth of a JSON document (GeoJSON properties included)."""
+    if isinstance(doc, dict):
+        return set(doc).union(*(_json_keys(v) for v in doc.values()))
+    if isinstance(doc, list):
+        return set().union(*(_json_keys(v) for v in doc))
+    return set()
+
+
 def _columns(path: Path) -> list[str]:
     suffix = path.suffix.lower()
     if suffix == ".csv":
         with path.open(newline="", encoding="utf-8") as f:
             return next(csv.reader(f), [])
     if suffix in {".json", ".geojson"}:
-        doc = json.loads(path.read_text(encoding="utf-8"))
-        rows = doc.get("features", []) if isinstance(doc, dict) else doc
-        keys: set[str] = set()
-        for row in rows if isinstance(rows, list) else []:
-            if isinstance(row, dict):
-                keys.update((row.get("properties") or row) if "properties" in row else row)
-        return sorted(keys)
+        return sorted(_json_keys(json.loads(path.read_text(encoding="utf-8"))))
     if suffix == ".parquet":
         import pyarrow.parquet as pq
 

@@ -8,11 +8,18 @@ import pytest
 
 from dkoffshore.privacy import assert_no_identifiers, identifying_columns, scan
 
-DATA_DIR = Path(__file__).resolve().parents[1] / "data"
+ROOT = Path(__file__).resolve().parents[1]
+DATA_DIR = ROOT / "data"
 
 
-def test_committed_data_has_no_vessel_identifiers():
-    assert scan(DATA_DIR) == {}
+@pytest.mark.parametrize("folder", ["data", "site", "reports"])
+def test_committed_data_has_no_vessel_identifiers(folder):
+    assert scan(ROOT / folder) == {}
+
+
+def test_scan_reads_keys_at_any_depth_of_a_json_file(tmp_path):
+    (tmp_path / "site.json").write_text(json.dumps({"daily": [{"date": "2025-09-01", "MMSI": 1}]}))
+    assert scan(tmp_path) == {"site.json": ["MMSI"]}
 
 
 def test_published_visit_counts_cover_at_least_three_vessels():
