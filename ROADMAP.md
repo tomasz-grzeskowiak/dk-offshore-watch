@@ -26,10 +26,11 @@ a simple baseline before any model, and honest limitations.
 
 ## B4 · Visits
 
-- [ ] `visits` table: a vessel enters the farm area, time spent there.
-- [ ] Vessel class from length: `CTV`, `SOV`, `other`.
-- [ ] Commit aggregates only (visits per day, farm and class), no MMSI.
-      Check small cells: with one SOV per farm, a daily count can point to a single vessel.
+- [x] `visits` table: a vessel enters the farm area, time spent there (local only).
+- [x] Vessel class from length: `CTV`, `SOV`, `other`, ranges from public sources.
+- [x] Commit aggregates only, no MMSI. Small cells: counts per area (not per farm), a class only
+      with at least 3 vessels in the month, "other" and totals never published.
+- [ ] More months of AIS (the whole period 2024-03 to 2025-12 has daily files), more areas.
 
 ## B5 · Weather windows
 

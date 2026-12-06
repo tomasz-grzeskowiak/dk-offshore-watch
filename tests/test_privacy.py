@@ -15,6 +15,12 @@ def test_committed_data_has_no_vessel_identifiers():
     assert scan(DATA_DIR) == {}
 
 
+def test_published_visit_counts_cover_at_least_three_vessels():
+    path = DATA_DIR / "aggregates" / "visits_daily.csv"
+    if path.exists():
+        assert (pd.read_csv(path)["fleet_size_month"] >= 3).all()
+
+
 def test_identifying_columns_ignores_case_and_separators():
     cols = ["date", "farm", "vessel_class", "visits", "MMSI", "Ship Name", "IMO-number", "Callsign"]
     assert identifying_columns(cols) == ["MMSI", "Ship Name", "IMO-number", "Callsign"]
