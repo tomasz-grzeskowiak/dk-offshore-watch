@@ -1,0 +1,99 @@
+{
+  "area": "horns-rev",
+  "farms": [
+    "horns-rev-i",
+    "horns-rev-ii",
+    "horns-rev-iii"
+  ],
+  "vessel_class": "CTV",
+  "months": [
+    "2025-09"
+  ],
+  "work_hours_utc": [
+    5,
+    16
+  ],
+  "correlation_vessels_vs": {
+    "hs_work_mean": -0.836,
+    "hs_work_max": -0.82,
+    "wind_work_mean": -0.814
+  },
+  "fits": {
+    "hs_work_mean": {
+      "variable": "hs_work_mean",
+      "intercept": 5.5969,
+      "slope": -4.2293,
+      "x50": 1.3234,
+      "x50_ci95": [
+        1.185107184315795,
+        1.4654557321179165
+      ],
+      "n_days": 30,
+      "n_vessel_days": 210,
+      "deviance": 142.2279,
+      "n_boot": 1000
+    },
+    "hs_work_max": {
+      "variable": "hs_work_max",
+      "intercept": 5.3838,
+      "slope": -3.6224,
+      "x50": 1.4863,
+      "x50_ci95": [
+        1.3218583682893084,
+        1.6661005075603061
+      ],
+      "n_days": 30,
+      "n_vessel_days": 210,
+      "deviance": 145.0346,
+      "n_boot": 1000
+    },
+    "wind_work_mean": {
+      "variable": "wind_work_mean",
+      "intercept": 7.7224,
+      "slope": -0.9038,
+      "x50": 8.5443,
+      "x50_ci95": [
+        7.793491534970924,
+        9.30561589242193
+      ],
+      "n_days": 30,
+      "n_vessel_days": 210,
+      "deviance": 159.2834,
+      "n_boot": 1000
+    }
+  },
+  "hs50_m": 1.32,
+  "hs50_ci95_m": [
+    1.19,
+    1.47
+  ],
+  "public_ctv_limit_m": 1.5,
+  "public_source": "Petersen et al. (2026), Hs* from 1.5 m (CTV) to 4.5 m (large SOV), https://arxiv.org/abs/2602.08787",
+  "share_out_at_public_limit": 0.321,
+  "workable_share_data_threshold": {
+    "best_month": 6,
+    "worst_month": 1,
+    "mean_by_farm": {
+      "thor": 0.486,
+      "horns-rev-ii": 0.51,
+      "horns-rev-iii": 0.511,
+      "horns-rev-i": 0.552,
+      "vesterhav-nord": 0.553,
+      "vesterhav-syd": 0.559,
+      "kriegers-flak-k2-k3": 0.884,
+      "nysted": 0.944,
+      "rodsand-ii": 0.975,
+      "frederikshavn-offshore": 0.975,
+      "sprogo": 0.987,
+      "samso": 0.987,
+      "anholt": 0.992,
+      "tuno-knob": 0.996,
+      "middelgrunden": 1.0,
+      "avedore-holme": 1.0
+    }
+  },
+  "unreliable_wave_farms": [
+    "nissum-bredning",
+    "ronland"
+  ]
+}

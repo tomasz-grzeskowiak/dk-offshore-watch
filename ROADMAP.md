@@ -34,8 +34,9 @@ a simple baseline before any model, and honest limitations.
 
 ## B5 · Weather windows
 
-- [ ] At what wave height do vessels stop going out? Computed from the data.
-- [ ] Compare with thresholds from public sources.
+- [x] At what wave height do vessels stop going out? Computed from the data (logistic fit, bootstrap interval).
+- [x] Compare with thresholds from public sources (1.5 m for CTVs, Petersen et al. 2026).
+- [x] Workable days per farm and calendar month, 2022–2025.
 
 ## B6 · Website
 
