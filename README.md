@@ -2,7 +2,7 @@
 
 **How does the weather affect work at Danish offshore wind farms?** When do service vessels go out to the farms, at what wave height do they stop going, and how does that change through the year? This project answers these questions with public data only: wind farm registers, weather and wave data, and ship positions (AIS) from the Danish Maritime Authority.
 
-> **Status: work in progress.** Step B1 of the [roadmap](ROADMAP.md) is done: repository skeleton and the wind farm dictionary. Next: weather per farm.
+> **Status: work in progress.** Steps B1–B2 of the [roadmap](ROADMAP.md) are done: the wind farm dictionary and hourly weather per farm. Next: ship positions (AIS) for one farm.
 
 [![Tests](https://github.com/tomasz-grzeskowiak/dk-offshore-watch/actions/workflows/tests.yml/badge.svg)](https://github.com/tomasz-grzeskowiak/dk-offshore-watch/actions/workflows/tests.yml)
 
@@ -20,13 +20,15 @@ Sister project: [Danish Power Watch](https://github.com/tomasz-grzeskowiak/dk-po
 |---|---|---|
 | Danish Energy Agency (Energistyrelsen), [Stamdataregister for vindkraftanlæg](https://ens.dk/analyser-og-statistik/data-oversigt-over-energisektoren), file "Vinddata" | Every turbine: capacity, grid connection date, maker, position | Published openly; the source page names no licence and says users are responsible for their use of the data |
 | [EMODnet Human Activities](https://emodnet.ec.europa.eu/en/human-activities), WFS layer `emodnet:windfarmspoly` | Wind farm names and boundaries (polygons) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
-| Open-Meteo, Marine API and Historical Weather API | Hourly wave height and wind per farm | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), non-commercial use |
+| [Open-Meteo](https://open-meteo.com/), Marine API (model MeteoFrance MFWAM) and Historical Weather API (model ECMWF IFS) | Hourly waves and wind per farm | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); the free API is for non-commercial use |
 | Danish Maritime Authority, historical AIS data | Vessel positions (processed locally, only aggregates published) | Conditions for the use of Danish public data |
 | Energinet, Energi Data Service (optional) | Offshore wind production | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 
 Contains data from the Danish Maritime Authority that is used in accordance with the conditions for the use of Danish public data.
 
 Wind farm boundaries: this data was downloaded from the EMODnet Portal (https://emodnet.ec.europa.eu/en/). The data originator is CETMAR.
+
+Weather data by [Open-Meteo.com](https://open-meteo.com/). Waves: MeteoFrance MFWAM, generated using E.U. Copernicus Marine Service Information ([doi:10.48670/moi-00017](https://doi.org/10.48670/moi-00017)). Wind: ECMWF IFS ([ECMWF](https://www.ecmwf.int/), CC BY 4.0).
 
 ## Wind farm dictionary
 
@@ -52,6 +54,30 @@ How it is built (`python -m dkoffshore.farms`):
 
 The register's capacity can differ from EMODnet's (Thor: 1,058 MW in the register, 1,008 MW in EMODnet); the register is used. Farm owners are not included: none of the sources above has them.
 
+## Weather per farm
+
+[`data/weather/<farm_id>/`](data/weather) holds hourly waves and wind at the centre of each farm, one CSV file per month, in UTC, for the complete years 2022–2025 (`python -m dkoffshore.weather`).
+
+| Column | Meaning | Source |
+|---|---|---|
+| `wave_height_m` | Significant wave height of all waves | Marine API, MFWAM |
+| `wave_period_s`, `wave_direction_deg` | Mean wave period; direction the waves come from | Marine API, MFWAM |
+| `wind_wave_height_m`, `swell_wave_height_m` | Height of the local wind sea and of the swell | Marine API, MFWAM |
+| `wind_speed_10m_ms`, `wind_speed_100m_ms` | Wind speed at 10 m and 100 m, m/s | Historical Weather API, ECMWF IFS |
+| `wind_direction_10m_deg`, `wind_gusts_10m_ms` | Wind direction and gusts at 10 m | Historical Weather API, ECMWF IFS |
+
+Choices:
+
+- **One model per variable for the whole period.** MFWAM for waves (about 8 km, available from October 2021) and ECMWF IFS for wind (9 km, available from 2017). Open-Meteo's default "best match" would switch models over time.
+- **Sea grid cells.** By default the Historical Weather API prefers a grid cell on land. For coastal farms that cell is up to 19 km inland and gives about 2 m/s less wind at 10 m. All requests use `cell_selection=sea`. [`data/weather/grid_cells.csv`](data/weather/grid_cells.csv) records the cell used for each farm and its distance from the farm centre (0.7–8.3 km).
+- **The fixed period 2022–2025**, so findings do not move when new data comes in.
+
+Limitations:
+
+- MFWAM runs in 3-hour steps; Open-Meteo interpolates to hours. MFWAM has no peak wave period.
+- One day of mean wave period is missing (31 October 2023). There are no other gaps.
+- Rønland and Nissum Bredning lie in a shallow fjord (Nissum Bredning). The wave model's nearest sea cell gives waves like those in the open North Sea (mean 1.1 m), which is not plausible there; their wave data is not reliable.
+
 ## Run locally
 
 Windows PowerShell:
@@ -62,6 +88,7 @@ python -m venv .venv
 pip install -r requirements.txt
 pytest                                   # offline tests
 python -m dkoffshore.farms --download    # fetch the register and the boundaries, build data/farms.*
+python -m dkoffshore.weather             # waves and wind for every farm, 2022-2025 (about 10 minutes)
 ```
 
 macOS / Linux: `source .venv/bin/activate` instead of the second line. Python 3.14.
@@ -73,7 +100,9 @@ dkoffshore/       download and process the data
   api.py          HTTP client with retries on HTTP 429 and server errors
   farms.py        wind farm dictionary: python -m dkoffshore.farms
   privacy.py      check that committed data has no vessel identifiers
-data/             farm dictionary and aggregated data, committed
+  store.py        monthly CSV files of hourly data
+  weather.py      waves and wind per farm: python -m dkoffshore.weather
+data/             farm dictionary, weather and aggregated data, committed
 data/raw/         raw downloads, local only (git ignores it)
 tests/            offline tests
 .github/workflows tests
