@@ -7,87 +7,139 @@
   ],
   "vessel_class": "CTV",
   "months": [
-    "2025-09"
+    "2025-01",
+    "2025-02",
+    "2025-03",
+    "2025-04",
+    "2025-05",
+    "2025-06",
+    "2025-07",
+    "2025-08",
+    "2025-09",
+    "2025-10",
+    "2025-11",
+    "2025-12"
   ],
   "work_hours_utc": [
     5,
-    16
+    17
   ],
   "correlation_vessels_vs": {
-    "hs_work_mean": -0.836,
-    "hs_work_max": -0.82,
-    "wind_work_mean": -0.814
+    "hs_work_mean": -0.769,
+    "hs_work_max": -0.756,
+    "wind_work_mean": -0.69
   },
   "fits": {
     "hs_work_mean": {
       "variable": "hs_work_mean",
-      "intercept": 5.5969,
-      "slope": -4.2293,
-      "x50": 1.3234,
+      "ceiling": 0.7323,
+      "intercept": 9.5962,
+      "slope": -6.5743,
+      "x50": 1.4596,
       "x50_ci95": [
-        1.185107184315795,
-        1.4654557321179165
+        1.4112888038922535,
+        1.503937907731452
       ],
-      "n_days": 30,
-      "n_vessel_days": 210,
-      "deviance": 142.2279,
+      "n_days": 365,
+      "n_vessel_days": 2465,
+      "deviance": 2364.0021,
       "n_boot": 1000
     },
     "hs_work_max": {
       "variable": "hs_work_max",
-      "intercept": 5.3838,
-      "slope": -3.6224,
-      "x50": 1.4863,
+      "ceiling": 0.7387,
+      "intercept": 8.1864,
+      "slope": -4.9777,
+      "x50": 1.6446,
       "x50_ci95": [
-        1.3218583682893084,
-        1.6661005075603061
+        1.583266945156626,
+        1.702609832420247
       ],
-      "n_days": 30,
-      "n_vessel_days": 210,
-      "deviance": 145.0346,
+      "n_days": 365,
+      "n_vessel_days": 2465,
+      "deviance": 2428.8378,
       "n_boot": 1000
     },
     "wind_work_mean": {
       "variable": "wind_work_mean",
-      "intercept": 7.7224,
-      "slope": -0.9038,
-      "x50": 8.5443,
+      "ceiling": 0.7166,
+      "intercept": 8.0615,
+      "slope": -0.9474,
+      "x50": 8.5095,
       "x50_ci95": [
-        7.793491534970924,
-        9.30561589242193
+        8.101590567294284,
+        8.964649271301402
       ],
-      "n_days": 30,
-      "n_vessel_days": 210,
-      "deviance": 159.2834,
+      "n_days": 365,
+      "n_vessel_days": 2465,
+      "deviance": 2680.3092,
       "n_boot": 1000
     }
   },
-  "hs50_m": 1.32,
+  "hs50_by_season": {
+    "Winter (Dec-Feb)": {
+      "hs50_m": 1.66,
+      "ci95_m": [
+        1.5,
+        1.73
+      ],
+      "n_days": 90,
+      "ceiling": 0.52
+    },
+    "Spring (Mar-May)": {
+      "hs50_m": 1.47,
+      "ci95_m": [
+        1.38,
+        1.54
+      ],
+      "n_days": 92,
+      "ceiling": 0.685
+    },
+    "Summer (Jun-Aug)": {
+      "hs50_m": 1.4,
+      "ci95_m": [
+        1.31,
+        1.47
+      ],
+      "n_days": 92,
+      "ceiling": 0.834
+    },
+    "Autumn (Sep-Nov)": {
+      "hs50_m": 1.44,
+      "ci95_m": [
+        1.34,
+        1.51
+      ],
+      "n_days": 91,
+      "ceiling": 0.821
+    }
+  },
+  "hs50_m": 1.46,
   "hs50_ci95_m": [
-    1.19,
-    1.47
+    1.41,
+    1.5
   ],
   "public_ctv_limit_m": 1.5,
   "public_source": "Petersen et al. (2026), Hs* from 1.5 m (CTV) to 4.5 m (large SOV), https://arxiv.org/abs/2602.08787",
-  "share_out_at_public_limit": 0.321,
+  "share_out_at_public_limit": 0.318,
   "workable_share_data_threshold": {
     "best_month": 6,
     "worst_month": 1,
     "mean_by_farm": {
-      "thor": 0.486,
-      "horns-rev-ii": 0.51,
-      "horns-rev-iii": 0.511,
-      "horns-rev-i": 0.552,
-      "vesterhav-nord": 0.553,
-      "vesterhav-syd": 0.559,
-      "kriegers-flak-k2-k3": 0.884,
-      "nysted": 0.944,
-      "rodsand-ii": 0.975,
-      "frederikshavn-offshore": 0.975,
-      "sprogo": 0.987,
-      "samso": 0.987,
-      "anholt": 0.992,
-      "tuno-knob": 0.996,
+      "thor": 0.563,
+      "horns-rev-ii": 0.578,
+      "horns-rev-iii": 0.58,
+      "horns-rev-i": 0.608,
+      "vesterhav-nord": 0.618,
+      "vesterhav-syd": 0.624,
+      "kriegers-flak-k2-k3": 0.918,
+      "nysted": 0.965,
+      "rodsand-ii": 0.985,
+      "frederikshavn-offshore": 0.988,
+      "sprogo": 0.993,
+      "samso": 0.993,
+      "anholt": 0.995,
+      "tuno-knob": 0.997,
       "middelgrunden": 1.0,
       "avedore-holme": 1.0
     }

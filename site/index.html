@@ -404,7 +404,6 @@ function renderDays() {
     el("rect", { x: xa(i), y: y(d.ctv_fleet), width: w, height: y(0) - y(d.ctv_fleet), fill: "var(--soft)" }, svg);
     if (d.ctv_out > 0) el("rect", { x: xa(i), y: y(d.ctv_out), width: w, height: y(0) - y(d.ctv_out), fill: "var(--ctv)", rx: Math.min(2, w / 3) }, svg);
   });
-  text(svg, L - 36, T + 4, "CTVs", { "text-anchor": "start" });
   dateTicks(svg, H, B); hover(svg, H, T, B);
 
   // Waves.
