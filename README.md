@@ -228,4 +228,4 @@ Roadmap and open ideas (more areas, 2024, an archive of real forecasts): [ROADMA
 
 ## Author
 
-Tomasz Grześkowiak · [Portfolio](https://tomasz-grzeskowiak.github.io/) · [LinkedIn](https://www.linkedin.com/in/tomasz-grzeskowiak)
+Tomasz Grześkowiak · [Portfolio](https://tomasz-grzeskowiak.github.io/) ([this project in my portfolio](https://tomasz-grzeskowiak.github.io/#/project/dk-offshore-watch)) · [LinkedIn](https://www.linkedin.com/in/tomasz-grzeskowiak)
