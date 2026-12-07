@@ -20,7 +20,7 @@ a simple baseline before any model, and honest limitations.
 
 ## B3 · AIS MVP
 
-- [x] One farm area (Horns Rev I–III), one month of DMA AIS data: September 2025.
+- [x] One farm area (Horns Rev I–III), DMA AIS data: September 2025 first, then all of 2025.
 - [x] Filter the large CSV files to the area's bounding box with DuckDB, save to Parquet (local only).
       Names, call signs, IMO numbers and destinations dropped already here.
 
@@ -30,7 +30,8 @@ a simple baseline before any model, and honest limitations.
 - [x] Vessel class from length: `CTV`, `SOV`, `other`, ranges from public sources.
 - [x] Commit aggregates only, no MMSI. Small cells: counts per area (not per farm), a class only
       with at least 3 vessels in the month, "other" and totals never published.
-- [ ] More months of AIS (the whole period 2024-03 to 2025-12 has daily files), more areas.
+- [x] The whole year 2025 (365 daily files).
+- [ ] More areas (Anholt, Kriegers Flak, ...) and 2024 (daily files from March 2024).
 
 ## B5 · Weather windows
 
@@ -46,4 +47,5 @@ a simple baseline before any model, and honest limitations.
 
 ## B7 · Optional: forecast
 
-- [ ] "Will vessels go out tomorrow?" from the wave forecast, against a simple baseline.
+- [x] "Will vessels go out tomorrow?" against simple baselines, trained on January–August 2025, tested on September–December.
+- [ ] Use archived weather forecasts instead of the modelled weather of the day.

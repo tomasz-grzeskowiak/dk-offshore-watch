@@ -243,10 +243,10 @@ def figure_share_vs_wave(by_bin: pd.DataFrame, fit: dict, path: Path, title: str
             label="Fitted curve")
     for x in (fit["x50"], PUBLIC_CTV_LIMIT_M):
         ax.axvline(x, color=TEXT_2, linewidth=1, linestyle=(0, (4, 3)), zorder=1)
-    ax.text(fit["x50"] + 0.05, 1.08, f"Limit from the data\n{fit['x50']:.2f} m", color=TEXT, fontsize=9,
-            va="bottom", ha="left" if fit["x50"] >= PUBLIC_CTV_LIMIT_M else "right")
-    ax.text(PUBLIC_CTV_LIMIT_M - 0.05, 1.08, f"Public CTV limit\n{PUBLIC_CTV_LIMIT_M} m", color=TEXT_2, fontsize=9,
-            va="bottom", ha="right" if fit["x50"] >= PUBLIC_CTV_LIMIT_M else "left")
+    labels = sorted([(fit["x50"], f"Limit from the data\n{fit['x50']:.2f} m", TEXT),
+                     (PUBLIC_CTV_LIMIT_M, f"Public CTV limit\n{PUBLIC_CTV_LIMIT_M} m", TEXT_2)])
+    for (x, label, colour), (dx, ha) in zip(labels, [(-0.05, "right"), (0.05, "left")]):
+        ax.text(x + dx, 1.08, label, color=colour, fontsize=9, va="bottom", ha=ha)
     ax.set_xlim(0, xs.max())
     ax.set_ylim(-0.03, 1.06)
     ax.set_yticks([0, 0.2, 0.4, 0.6, 0.8, 1.0])

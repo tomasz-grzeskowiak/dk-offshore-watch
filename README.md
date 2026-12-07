@@ -2,7 +2,9 @@
 
 **How does the weather affect work at Danish offshore wind farms?** When do service vessels go out to the farms, at what wave height do they stop going, and how does that change through the year? This project answers these questions with public data only: wind farm registers, weather and wave data, and ship positions (AIS) from the Danish Maritime Authority.
 
-> **Status: work in progress.** Steps B1–B6 of the [roadmap](ROADMAP.md) are done: the wind farm dictionary, hourly weather per farm, ship positions at Horns Rev, the daily vessel visits, the weather windows and the website. Next: a next-day forecast.
+> **Status:** steps B1–B7 of the [roadmap](ROADMAP.md) are done for one area, Horns Rev, and the year 2025: the wind farm dictionary, hourly weather per farm, ship positions, vessel visits, weather windows, the website and a next-day model. More areas would be the next step.
+
+**Main result.** In 2025 the share of crew transfer vessels (CTVs) at Horns Rev that went out fell to half of its calm-weather level at a daytime mean significant wave height of **1.46 m** (95 % interval 1.41–1.50 m). That agrees with the 1.5 m limit for CTVs in the research literature. The North Sea farms are workable on about a third of the days in winter and three quarters in summer; the farms in the inner Danish waters almost always.
 
 [![Tests](https://github.com/tomasz-grzeskowiak/dk-offshore-watch/actions/workflows/tests.yml/badge.svg)](https://github.com/tomasz-grzeskowiak/dk-offshore-watch/actions/workflows/tests.yml)
 
@@ -88,7 +90,7 @@ The Danish Maritime Authority publishes every AIS position received by its shore
 
 **Privacy:** vessel names, call signs, IMO numbers and destinations are dropped during the filtering, even in the local files. The MMSI number is kept locally in `data/raw/ais/`, which git ignores, because step B4 needs it to follow one vessel through a visit. Nothing from these files is published except counts per farm, vessel class and day. This follows DMA's condition that data must not be combined in a way that makes persons identifiable.
 
-First month, September 2025 (19.7 GB downloaded, 20 MB kept): 1.07 million positions of 144 vessels.
+Year 2025, all 365 days (about 240 GB downloaded, 219 MB kept): 13.9 million positions of 742 vessels. A first month, September 2025, was processed first to test the method.
 
 Limitations:
 
@@ -106,14 +108,14 @@ Limitations:
   - **SOV** (service operation vessel), 45–120 m. Typically about 80 m; small walk-to-work designs are 47–60 m ([Spinergie in Offshore Magazine](https://www.offshore-mag.com/what-is/article/55358483/spinergie-what-is-an-sov); [Damen SOV 6017](https://damen.com/vessels/offshore/service-operation-vessels/sov-6017-walk-to-work-vessel); [Ulstein SX250](https://ulstein.com/vessels/csov-sov-vessel/sx250)).
   - **other:** everything else, and vessels whose AIS ship type rules out wind farm service (fishing, sailing, pleasure, search and rescue, military, ...).
 
-  In September 2025 the lengths of the vessels that visited Horns Rev fall into clear groups: 19–33 m, then nothing until 57 m (a rescue vessel) and 93 m.
+  In 2025 the CTVs that visited Horns Rev were 18–33 m long and the SOVs 53–93 m.
 
 **What is published** ([`data/aggregates/visits_daily.csv`](data/aggregates/visits_daily.csv)): per day, **area** (Horns Rev I–III together) and service class (CTV, SOV), the number of vessels with a visit, the number of visits, the hours spent in the farm zones, and `fleet_size_month`, the number of different vessels of that class in the area that month. Days without any visit are included with zeros.
 
 Rules, because a farm is served by only a few vessels:
 
 - Counts are published per area, not per farm. At Horns Rev each crew transfer vessel works at one farm, so a count per farm would describe one to three vessels.
-- A class is published for a month only if at least 3 different vessels of that class visited the area. In September 2025 that is true for CTVs (7 vessels) but not for SOVs (1 vessel), so SOVs are not published.
+- A class is published for a month only if at least 3 different vessels of that class visited the area. In 2025 that is true for CTVs in every month (4–9 vessels) but for SOVs only in April (3 vessels).
 - The class "other" and a total over all classes are never published: the total minus the CTV count would reveal the rest.
 - A test checks that every published row covers at least 3 vessels.
 
@@ -121,31 +123,55 @@ Rules, because a farm is served by only a few vessels:
 
 `python -m dkoffshore.windows` asks: **at what wave height do crew transfer vessels stop going out?** It uses only the published daily counts and the weather.
 
-- **Working hours** come from the visits: CTVs make day trips. The window runs from the 10th percentile of the hour a vessel-day starts to the 90th percentile of the hour it ends: 05:00–16:00 UTC. The daily weather is the mean (and maximum) over these hours, averaged over the three Horns Rev farms.
+- **Working hours** come from the visits: CTVs make day trips. The window runs from the 10th percentile of the hour a vessel-day starts to the 90th percentile of the hour it ends: 05:00–17:00 UTC. The daily weather is the mean (and maximum) over these hours, averaged over the three Horns Rev farms.
 - **Share of the fleet out** on a day = CTVs with a visit / CTVs seen in the area that month.
-- **Threshold from the data:** a logistic regression of "vessel out" on the daytime mean significant wave height (Hs), one observation per vessel and day. `hs50` is the wave height where half of the fleet goes out. A bootstrap over days (1000 draws) gives a 95 % interval.
+- **Threshold from the data:** an S-shaped (logistic) curve of the share out against the daytime mean significant wave height (Hs), fitted by maximum likelihood with one observation per vessel and day. The curve has a **ceiling**, the share out in calm weather, because there is not always work for the whole fleet: in winter only about half of the CTVs go out even on calm days. Without the ceiling, less work would look like a lower wave limit. The limit `hs50` is the wave height where the share out falls to half of the ceiling. A bootstrap over days (1000 draws) gives a 95 % interval. The fit is repeated for each season.
 - **Public limit for comparison:** [Petersen et al. (2026)](https://arxiv.org/abs/2602.08787) study access limits on Hs "from common crew transfer vessels (CTVs) to large service operation vessels (SOVs)", 1.5 m for CTVs.
 
-**Result, September 2025 (30 days, 7 CTVs):** half of the CTV fleet goes out at a daytime mean Hs of **1.32 m** (95 % interval 1.19–1.47 m). With the daytime maximum instead of the mean it is 1.49 m. Both agree with the public CTV limit of 1.5 m. On days with a mean Hs above 1.75 m no CTV went out.
+**Result, 2025 (365 days, 2465 vessel-days, 4–9 CTVs a month):**
+
+- In calm weather about **73 %** of the CTV fleet went out. The share falls to half of that at a daytime mean Hs of **1.46 m** (95 % interval 1.41–1.50 m), in agreement with the public CTV limit of 1.5 m. With the daytime maximum instead of the mean the limit is 1.64 m.
+- Above a mean Hs of 1.75 m almost no CTV went out: 5 of 557 possible vessel-days.
+- The wave limit hardly changes with the season, but the amount of work does:
+
+  | Season | Days | Out in calm weather | Wave limit | 95 % interval |
+  |---|---:|---:|---:|---:|
+  | Winter (Dec–Feb) | 90 | 52 % | 1.66 m | 1.50–1.73 m |
+  | Spring (Mar–May) | 92 | 69 % | 1.47 m | 1.38–1.54 m |
+  | Summer (Jun–Aug) | 92 | 83 % | 1.40 m | 1.31–1.47 m |
+  | Autumn (Sep–Nov) | 91 | 82 % | 1.44 m | 1.34–1.51 m |
 
 ![Share of CTVs out vs. wave height](reports/figures/ctv_share_vs_wave_height.png)
 
-**Workable days per farm.** With that threshold and the waves of 2022–2025, the share of days per calendar month with a daytime mean Hs below it ([`data/aggregates/workable_days_monthly.csv`](data/aggregates/workable_days_monthly.csv), also for the 1.5 m limit). The North Sea farms (Horns Rev, Thor, Vesterhav) have about one workable day in five in January and two in three in summer. Farms in the inner Danish waters are almost always workable for a CTV. Rønland and Nissum Bredning are left out: the wave model does not resolve the fjord.
+**Workable days per farm.** With that threshold and the waves of 2022–2025, the share of days per calendar month with a daytime mean Hs below it ([`data/aggregates/workable_days_monthly.csv`](data/aggregates/workable_days_monthly.csv), also for the 1.5 m limit). The North Sea farms (Horns Rev, Thor, Vesterhav) are workable on a quarter to a third of the days in January and on about three quarters from April to August. Farms in the inner Danish waters are almost always workable for a CTV. Rønland and Nissum Bredning are left out: the wave model does not resolve the fjord.
 
 ![Workable days per farm and month](reports/figures/workable_days_by_month.png)
 
 Limitations:
 
-- One area and, so far, one month. Demand also changes the number of vessels out (planned campaigns, breakdowns), not only the weather.
-- Observed (reanalysis-type) weather is used, not the forecast the crews decided on.
+- One area and one year. Demand also changes the number of vessels out (planned campaigns, breakdowns, crew rotations); the ceiling of the curve takes only the seasonal part of that into account.
+- The modelled weather of the day is used, not the forecast the crews decided on.
 - The wave model has a grid of about 9 km and no data on the exact transfer spot.
-- The threshold is for CTVs. SOVs work in much higher waves and are not published at Horns Rev (fewer than 3 vessels).
+- The threshold is for CTVs. SOVs work in much higher waves; at Horns Rev fewer than 3 were seen in most months, so they are not analysed.
 
 The numbers are in [`reports/weather_windows.json`](reports/weather_windows.json) and per wave-height bin in [`data/aggregates/ctv_activity_by_wave_height.csv`](data/aggregates/ctv_activity_by_wave_height.csv).
 
+## Next-day forecast
+
+`python -m dkoffshore.forecast --test-from 2025-09-01` asks: **how many CTVs will go out tomorrow?** All methods learn from January–August 2025 and are tested on September–December 2025, which they have not seen (a split by time, never at random).
+
+| Method | Mean error, vessels per day | "Most of the fleet goes out": right on |
+|---|---:|---:|
+| Same as yesterday | 1.58 | 66 % |
+| Wave limit: the calm-weather share goes out below 1.45 m, nobody above | 0.62 | 91 % |
+| Wave curve of step B5 | **0.61** | **92 %** |
+| Model: waves, wind, hours of daylight, weekend, yesterday | 0.92 | 78 % |
+
+The wave height alone does the work: the simple wave curve beats "same as yesterday" by more than half and is not beaten by the model with more inputs, which predicts too few vessels in the test months (1.5 a day on average, against 1.9 that went out). The weather of each test day is the modelled weather of that day, not a forecast made the evening before, so these errors are a best case. Results: [`reports/forecast.json`](reports/forecast.json).
+
 ## Website
 
-[`site/index.html`](site/index.html) is a single static page for GitHub Pages: the wave limit, the vessels out day by day next to the waves, and the workable days per farm, in light and dark mode. It reads one file, `site/data/offshore.json`, built by `python -m dkoffshore.site` from the published aggregates only. The workflow [`pages.yml`](.github/workflows/pages.yml) publishes the `site/` folder. The privacy test also checks the site data for vessel identifiers.
+[`site/index.html`](site/index.html) is a single static page for GitHub Pages: the wave limit (also per season), the vessels out day by day next to the waves, the workable days per farm and the next-day test, in light and dark mode. It reads one file, `site/data/offshore.json`, built by `python -m dkoffshore.site` from the published aggregates only. The workflow [`pages.yml`](.github/workflows/pages.yml) publishes the `site/` folder. The privacy test also checks the site data for vessel identifiers.
 
 ## Run locally
 
@@ -158,9 +184,10 @@ pip install -r requirements.txt
 pytest                                   # offline tests
 python -m dkoffshore.farms --download    # fetch the register and the boundaries, build data/farms.*
 python -m dkoffshore.weather             # waves and wind for every farm, 2022-2025 (about 10 minutes)
-python -m dkoffshore.ais --area horns-rev --start 2025-09-01 --end 2025-10-01   # 19.7 GB download, about 25 minutes
+python -m dkoffshore.ais --area horns-rev --start 2025-01-01 --end 2026-01-01   # about 240 GB download, about 5 hours
 python -m dkoffshore.visits --area horns-rev   # visits (local) and data/aggregates/visits_daily.csv
 python -m dkoffshore.windows --area horns-rev  # wave threshold, workable days, reports/
+python -m dkoffshore.forecast --test-from 2025-09-01   # next-day test, reports/forecast.json
 python -m dkoffshore.site                      # site/data/offshore.json for the website
 python -m http.server 8000 --directory site    # open http://localhost:8000
 ```
@@ -174,6 +201,7 @@ dkoffshore/       download and process the data
   ais.py          AIS positions near a farm area, DMA daily files -> Parquet (local only)
   api.py          HTTP client with retries on HTTP 429 and server errors
   farms.py        wind farm dictionary: python -m dkoffshore.farms
+  forecast.py     next-day model against simple baselines
   privacy.py      check that committed data has no vessel identifiers
   site.py         data file of the website
   store.py        monthly CSV files of hourly data
