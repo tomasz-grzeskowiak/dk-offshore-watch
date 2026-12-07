@@ -20,22 +20,22 @@
   },
   "models": [
     {
-      "name": "Yesterday",
+      "name": "Same as yesterday",
       "mae_vessels": 1.577,
       "accuracy_majority": 0.656
     },
     {
-      "name": "Wave limit (1.45 m)",
+      "name": "Wave limit: calm-weather share below 1.45 m, nobody above",
       "mae_vessels": 0.625,
       "accuracy_majority": 0.91
     },
     {
-      "name": "Waves only (logistic curve)",
+      "name": "Wave curve",
       "mae_vessels": 0.608,
       "accuracy_majority": 0.918
     },
     {
-      "name": "Model (waves, wind, daylight, weekend, yesterday)",
+      "name": "Model with more inputs (waves, wind, daylight, weekend, yesterday)",
       "mae_vessels": 0.923,
       "accuracy_majority": 0.779
     }
@@ -44,615 +44,737 @@
     {
       "date": "2025-09-01",
       "actual": 7,
+      "wave_curve": 4.96,
       "model": 4.84
     },
     {
       "date": "2025-09-02",
       "actual": 6,
+      "wave_curve": 4.2,
       "model": 2.91
     },
     {
       "date": "2025-09-03",
       "actual": 0,
+      "wave_curve": 0.6,
       "model": 1.22
     },
     {
       "date": "2025-09-04",
       "actual": 2,
+      "wave_curve": 1.29,
       "model": 1.89
     },
     {
       "date": "2025-09-05",
       "actual": 7,
+      "wave_curve": 3.54,
       "model": 2.7
     },
     {
       "date": "2025-09-06",
       "actual": 7,
+      "wave_curve": 4.99,
       "model": 5.03
     },
     {
       "date": "2025-09-07",
       "actual": 6,
+      "wave_curve": 4.95,
       "model": 4.38
     },
     {
       "date": "2025-09-08",
       "actual": 7,
+      "wave_curve": 4.22,
       "model": 2.84
     },
     {
       "date": "2025-09-09",
       "actual": 7,
+      "wave_curve": 5.04,
       "model": 5.5
     },
     {
       "date": "2025-09-10",
       "actual": 7,
+      "wave_curve": 5.03,
       "model": 5.25
     },
     {
       "date": "2025-09-11",
       "actual": 0,
+      "wave_curve": 1.59,
       "model": 1.58
     },
     {
       "date": "2025-09-12",
       "actual": 0,
+      "wave_curve": 0.37,
       "model": 1.09
     },
     {
       "date": "2025-09-13",
       "actual": 0,
+      "wave_curve": 0.15,
       "model": 0.92
     },
     {
       "date": "2025-09-14",
       "actual": 7,
+      "wave_curve": 4.57,
       "model": 3.92
     },
     {
       "date": "2025-09-15",
       "actual": 0,
+      "wave_curve": 0.0,
       "model": 0.11
     },
     {
       "date": "2025-09-16",
       "actual": 0,
+      "wave_curve": 0.0,
       "model": 0.13
     },
     {
       "date": "2025-09-17",
       "actual": 0,
+      "wave_curve": 0.01,
       "model": 0.39
     },
     {
       "date": "2025-09-18",
       "actual": 0,
+      "wave_curve": 0.19,
       "model": 0.88
     },
     {
       "date": "2025-09-19",
       "actual": 0,
+      "wave_curve": 0.48,
       "model": 1.16
     },
     {
       "date": "2025-09-20",
       "actual": 6,
+      "wave_curve": 4.44,
       "model": 3.4
     },
     {
       "date": "2025-09-21",
       "actual": 0,
+      "wave_curve": 0.0,
       "model": 0.1
     },
     {
       "date": "2025-09-22",
       "actual": 0,
+      "wave_curve": 0.0,
       "model": 0.18
     },
     {
       "date": "2025-09-23",
       "actual": 2,
+      "wave_curve": 1.42,
       "model": 1.75
     },
     {
       "date": "2025-09-24",
       "actual": 6,
+      "wave_curve": 5.0,
       "model": 4.81
     },
     {
       "date": "2025-09-25",
       "actual": 6,
+      "wave_curve": 4.99,
       "model": 4.34
     },
     {
       "date": "2025-09-26",
       "actual": 5,
+      "wave_curve": 4.68,
       "model": 3.08
     },
     {
       "date": "2025-09-27",
       "actual": 3,
+      "wave_curve": 4.64,
       "model": 3.26
     },
     {
       "date": "2025-09-28",
       "actual": 5,
+      "wave_curve": 5.01,
       "model": 4.92
     },
     {
       "date": "2025-09-29",
       "actual": 5,
+      "wave_curve": 5.01,
       "model": 4.61
     },
     {
       "date": "2025-09-30",
       "actual": 5,
+      "wave_curve": 4.97,
       "model": 4.11
     },
     {
       "date": "2025-10-01",
       "actual": 5,
+      "wave_curve": 4.14,
       "model": 2.91
     },
     {
       "date": "2025-10-02",
       "actual": 3,
+      "wave_curve": 2.84,
       "model": 1.72
     },
     {
       "date": "2025-10-03",
       "actual": 0,
+      "wave_curve": 0.08,
       "model": 0.48
     },
     {
       "date": "2025-10-04",
       "actual": 0,
+      "wave_curve": 0.0,
       "model": 0.07
     },
     {
       "date": "2025-10-05",
       "actual": 0,
+      "wave_curve": 0.0,
       "model": 0.0
     },
     {
       "date": "2025-10-06",
       "actual": 0,
+      "wave_curve": 0.01,
       "model": 0.3
     },
     {
       "date": "2025-10-07",
       "actual": 6,
+      "wave_curve": 3.55,
       "model": 2.38
     },
     {
       "date": "2025-10-08",
       "actual": 6,
+      "wave_curve": 3.22,
       "model": 1.97
     },
     {
       "date": "2025-10-09",
       "actual": 0,
+      "wave_curve": 0.59,
       "model": 0.87
     },
     {
       "date": "2025-10-10",
       "actual": 0,
+      "wave_curve": 0.01,
       "model": 0.23
     },
     {
       "date": "2025-10-11",
       "actual": 0,
+      "wave_curve": 0.04,
       "model": 0.47
     },
     {
       "date": "2025-10-12",
       "actual": 0,
+      "wave_curve": 0.85,
       "model": 1.23
     },
     {
       "date": "2025-10-13",
       "actual": 5,
+      "wave_curve": 4.03,
       "model": 2.96
     },
     {
       "date": "2025-10-14",
       "actual": 3,
+      "wave_curve": 1.34,
       "model": 1.29
     },
     {
       "date": "2025-10-15",
       "actual": 0,
+      "wave_curve": 1.04,
       "model": 1.07
     },
     {
       "date": "2025-10-16",
       "actual": 0,
+      "wave_curve": 0.07,
       "model": 0.45
     },
     {
       "date": "2025-10-17",
       "actual": 0,
+      "wave_curve": 0.05,
       "model": 0.42
     },
     {
       "date": "2025-10-18",
       "actual": 4,
+      "wave_curve": 4.27,
       "model": 4.05
     },
     {
       "date": "2025-10-19",
       "actual": 3,
+      "wave_curve": 3.29,
       "model": 2.03
     },
     {
       "date": "2025-10-20",
       "actual": 0,
+      "wave_curve": 0.86,
       "model": 0.9
     },
     {
       "date": "2025-10-21",
       "actual": 0,
+      "wave_curve": 2.12,
       "model": 1.44
     },
     {
       "date": "2025-10-22",
       "actual": 3,
+      "wave_curve": 1.06,
       "model": 1.11
     },
     {
       "date": "2025-10-23",
       "actual": 1,
+      "wave_curve": 2.91,
       "model": 1.61
     },
     {
       "date": "2025-10-24",
       "actual": 0,
+      "wave_curve": 0.03,
       "model": 0.47
     },
     {
       "date": "2025-10-25",
       "actual": 0,
+      "wave_curve": 0.02,
       "model": 0.4
     },
     {
       "date": "2025-10-26",
       "actual": 0,
+      "wave_curve": 0.0,
       "model": 0.15
     },
     {
       "date": "2025-10-27",
       "actual": 0,
+      "wave_curve": 0.02,
       "model": 0.34
     },
     {
       "date": "2025-10-28",
       "actual": 2,
+      "wave_curve": 0.12,
       "model": 0.66
     },
     {
       "date": "2025-10-29",
       "actual": 1,
+      "wave_curve": 0.01,
       "model": 0.21
     },
     {
       "date": "2025-10-30",
       "actual": 2,
+      "wave_curve": 1.25,
       "model": 1.07
     },
     {
       "date": "2025-10-31",
       "actual": 2,
+      "wave_curve": 1.49,
       "model": 1.15
     },
     {
       "date": "2025-11-01",
       "actual": 0,
+      "wave_curve": 0.13,
       "model": 0.49
     },
     {
       "date": "2025-11-02",
       "actual": 2,
+      "wave_curve": 0.86,
       "model": 1.0
     },
     {
       "date": "2025-11-03",
       "actual": 0,
+      "wave_curve": 0.14,
       "model": 0.45
     },
     {
       "date": "2025-11-04",
       "actual": 0,
+      "wave_curve": 0.01,
       "model": 0.18
     },
     {
       "date": "2025-11-05",
       "actual": 0,
+      "wave_curve": 0.65,
       "model": 0.77
     },
     {
       "date": "2025-11-06",
       "actual": 4,
+      "wave_curve": 3.49,
       "model": 2.52
     },
     {
       "date": "2025-11-07",
       "actual": 4,
+      "wave_curve": 3.56,
       "model": 2.81
     },
     {
       "date": "2025-11-08",
       "actual": 3,
+      "wave_curve": 3.6,
       "model": 3.78
     },
     {
       "date": "2025-11-09",
       "actual": 3,
+      "wave_curve": 3.6,
       "model": 3.93
     },
     {
       "date": "2025-11-10",
       "actual": 4,
+      "wave_curve": 3.56,
       "model": 2.88
     },
     {
       "date": "2025-11-11",
       "actual": 0,
+      "wave_curve": 0.97,
       "model": 0.8
     },
     {
       "date": "2025-11-12",
       "actual": 0,
+      "wave_curve": 0.02,
       "model": 0.23
     },
     {
       "date": "2025-11-13",
       "actual": 0,
+      "wave_curve": 0.1,
       "model": 0.4
     },
     {
       "date": "2025-11-14",
       "actual": 2,
+      "wave_curve": 1.88,
       "model": 1.31
     },
     {
       "date": "2025-11-15",
       "actual": 3,
+      "wave_curve": 3.02,
       "model": 1.7
     },
     {
       "date": "2025-11-16",
       "actual": 3,
+      "wave_curve": 3.58,
       "model": 3.26
     },
     {
       "date": "2025-11-17",
       "actual": 0,
+      "wave_curve": 0.0,
       "model": 0.1
     },
     {
       "date": "2025-11-18",
       "actual": 0,
+      "wave_curve": 0.12,
       "model": 0.46
     },
     {
       "date": "2025-11-19",
       "actual": 3,
+      "wave_curve": 3.02,
       "model": 1.7
     },
     {
       "date": "2025-11-20",
       "actual": 1,
+      "wave_curve": 2.52,
       "model": 1.26
     },
     {
       "date": "2025-11-21",
       "actual": 3,
+      "wave_curve": 3.42,
       "model": 2.23
     },
     {
       "date": "2025-11-22",
       "actual": 0,
+      "wave_curve": 0.03,
       "model": 0.29
     },
     {
       "date": "2025-11-23",
       "actual": 0,
+      "wave_curve": 0.0,
       "model": 0.07
     },
     {
       "date": "2025-11-24",
       "actual": 0,
+      "wave_curve": 0.74,
       "model": 0.73
     },
     {
       "date": "2025-11-25",
       "actual": 2,
+      "wave_curve": 2.05,
       "model": 1.1
     },
     {
       "date": "2025-11-26",
       "actual": 3,
+      "wave_curve": 3.59,
       "model": 3.44
     },
     {
       "date": "2025-11-27",
       "actual": 0,
+      "wave_curve": 0.0,
       "model": 0.05
     },
     {
       "date": "2025-11-28",
       "actual": 0,
+      "wave_curve": 0.04,
       "model": 0.28
     },
     {
       "date": "2025-11-29",
       "actual": 0,
+      "wave_curve": 0.0,
       "model": 0.13
     },
     {
       "date": "2025-11-30",
       "actual": 0,
+      "wave_curve": 0.0,
       "model": 0.02
     },
     {
       "date": "2025-12-01",
       "actual": 0,
+      "wave_curve": 0.0,
       "model": 0.08
     },
     {
       "date": "2025-12-02",
       "actual": 0,
+      "wave_curve": 0.0,
       "model": 0.08
     },
     {
       "date": "2025-12-03",
       "actual": 3,
+      "wave_curve": 2.7,
       "model": 1.63
     },
     {
       "date": "2025-12-04",
       "actual": 3,
+      "wave_curve": 2.8,
       "model": 1.71
     },
     {
       "date": "2025-12-05",
       "actual": 3,
+      "wave_curve": 2.71,
       "model": 1.46
     },
     {
       "date": "2025-12-06",
       "actual": 0,
+      "wave_curve": 0.15,
       "model": 0.35
     },
     {
       "date": "2025-12-07",
       "actual": 3,
+      "wave_curve": 2.45,
       "model": 1.45
     },
     {
       "date": "2025-12-08",
       "actual": 0,
+      "wave_curve": 0.0,
       "model": 0.02
     },
     {
       "date": "2025-12-09",
       "actual": 1,
+      "wave_curve": 1.44,
       "model": 0.86
     },
     {
       "date": "2025-12-10",
       "actual": 0,
+      "wave_curve": 0.0,
       "model": 0.1
     },
     {
       "date": "2025-12-11",
       "actual": 0,
+      "wave_curve": 0.0,
       "model": 0.11
     },
     {
       "date": "2025-12-12",
       "actual": 2,
+      "wave_curve": 1.76,
       "model": 0.99
     },
     {
       "date": "2025-12-13",
       "actual": 3,
+      "wave_curve": 2.39,
       "model": 1.27
     },
     {
       "date": "2025-12-14",
       "actual": 0,
+      "wave_curve": 0.0,
       "model": 0.05
     },
     {
       "date": "2025-12-15",
       "actual": 0,
+      "wave_curve": 0.01,
       "model": 0.13
     },
     {
       "date": "2025-12-16",
       "actual": 2,
+      "wave_curve": 1.29,
       "model": 0.81
     },
     {
       "date": "2025-12-17",
       "actual": 3,
+      "wave_curve": 2.82,
       "model": 2.03
     },
     {
       "date": "2025-12-18",
       "actual": 0,
+      "wave_curve": 0.0,
       "model": 0.07
     },
     {
       "date": "2025-12-19",
       "actual": 0,
+      "wave_curve": 0.07,
       "model": 0.29
     },
     {
       "date": "2025-12-20",
       "actual": 0,
+      "wave_curve": 0.26,
       "model": 0.56
     },
     {
       "date": "2025-12-21",
       "actual": 3,
+      "wave_curve": 2.57,
       "model": 1.49
     },
     {
       "date": "2025-12-22",
       "actual": 2,
+      "wave_curve": 1.88,
       "model": 0.8
     },
     {
       "date": "2025-12-23",
       "actual": 4,
+      "wave_curve": 1.04,
       "model": 0.61
     },
     {
       "date": "2025-12-24",
       "actual": 2,
+      "wave_curve": 2.86,
       "model": 2.1
     },
     {
       "date": "2025-12-25",
       "actual": 2,
+      "wave_curve": 2.88,
       "model": 2.79
     },
     {
       "date": "2025-12-26",
       "actual": 3,
+      "wave_curve": 2.86,
       "model": 2.26
     },
     {
       "date": "2025-12-27",
       "actual": 0,
+      "wave_curve": 0.04,
       "model": 0.26
     },
     {
       "date": "2025-12-28",
       "actual": 2,
+      "wave_curve": 0.43,
       "model": 0.66
     },
     {
       "date": "2025-12-29",
       "actual": 0,
+      "wave_curve": 0.0,
       "model": 0.09
     },
     {
       "date": "2025-12-30",
       "actual": 0,
+      "wave_curve": 0.16,
       "model": 0.39
     },
     {
       "date": "2025-12-31",
       "actual": 0,
+      "wave_curve": 0.0,
       "model": 0.09
     }
   ],
-  "summary_html": "Trained on 242 days (2025-01-02 to 2025-08-31) and tested on the 122 days after it (2025-09-01 to 2025-12-31). The best method, <b>waves only (logistic curve)</b>, is off by 0.6 vessels a day on average, against 1.6 for \"same as yesterday\".",
+  "summary_html": "Every method learns from 242 days (2025-01-02 to 2025-08-31) and is tested on the 122 days after them (2025-09-01 to 2025-12-31), which it has not seen. The best, the <b>wave curve</b>, is off by 0.6 boats a day on average, against 1.6 for \"same as yesterday\".",
   "note": "Best case: the weather of each test day is the modelled weather of that day, not a forecast made the evening before. A real next-day forecast would do somewhat worse.",
   "area": "horns-rev"
 }

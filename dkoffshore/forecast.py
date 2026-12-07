@@ -4,10 +4,10 @@ A small model predicts the share of the CTV fleet of an area that visits the far
 day, from that day's weather over the working hours. It is compared with simple
 baselines on months it has not seen (split by time, never at random):
 
-- **Yesterday:** the same number of vessels as the day before.
+- **Same as yesterday:** the same number of vessels as the day before.
 - **Wave limit:** the calm-weather share of the fleet goes out when the daytime mean wave
   height is below the limit fitted on the training months (step B5), nobody otherwise.
-- **Waves only:** the logistic curve of step B5, fitted on the training months.
+- **Wave curve:** the curve of step B5, fitted on the training months.
 - **Model:** a logistic regression (one observation per vessel and day) on the daytime
   mean and maximum wave height, the mean wind, the hours of daylight, the weekend and
   yesterday's share out.
@@ -38,6 +38,8 @@ from dkoffshore import windows
 ROOT = Path(__file__).resolve().parents[1]
 FORECAST_JSON = ROOT / "reports" / "forecast.json"
 DEFAULT_TEST_FROM = "2025-09-01"
+YESTERDAY = "Same as yesterday"
+WAVE_CURVE = "Wave curve"
 FEATURES = ["hs_work_mean", "hs_work_max", "wind_work_mean", "daylight_h", "weekend", "share_out_yesterday"]
 LATITUDE = 55.6   # Horns Rev
 
@@ -111,33 +113,36 @@ def evaluate(table: pd.DataFrame, test_from: str) -> dict:
 
     limit = windows.fit_threshold(train, n_boot=0)
     model = ShareModel(FEATURES).fit(train)
+    curve = windows.share_out_probability(limit, test["hs_work_mean"].to_numpy(float))
+    model_share = model.predict_share(test)
     methods = {
-        "Yesterday": test["share_out_yesterday"].to_numpy(float),
-        f"Wave limit ({limit['x50']:.2f} m)": limit["ceiling"] * (test["hs_work_mean"] < limit["x50"]).to_numpy(float),
-        "Waves only (logistic curve)": windows.share_out_probability(limit, test["hs_work_mean"].to_numpy(float)),
-        "Model (waves, wind, daylight, weekend, yesterday)": model.predict_share(test),
+        YESTERDAY: test["share_out_yesterday"].to_numpy(float),
+        f"Wave limit: calm-weather share below {limit['x50']:.2f} m, nobody above":
+            limit["ceiling"] * (test["hs_work_mean"] < limit["x50"]).to_numpy(float),
+        WAVE_CURVE: curve,
+        "Model with more inputs (waves, wind, daylight, weekend, yesterday)": model_share,
     }
     rows = [{"name": name, **scores(test, share)} for name, share in methods.items()]
+    fleet = test["fleet_size_month"].to_numpy(float)
     return {
         "train": [str(train["date"].min()), str(train["date"].max())], "n_train_days": int(len(train)),
         "test": [str(test["date"].min()), str(test["date"].max())], "n_test_days": int(len(test)),
         "train_wave_limit_m": round(limit["x50"], 2),
         "model_coefficients_per_sd": model.coefficients(),
         "models": rows,
-        "daily_test": [{"date": str(d), "actual": int(a), "model": round(float(p * f), 2)}
-                       for d, a, p, f in zip(test["date"], test["vessels"], methods["Model (waves, wind, daylight, weekend, yesterday)"],
-                                             test["fleet_size_month"])],
+        "daily_test": [{"date": str(d), "actual": int(a), "wave_curve": round(float(c), 2), "model": round(float(m), 2)}
+                       for d, a, c, m in zip(test["date"], test["vessels"], curve * fleet, model_share * fleet)],
     }
 
 
 def summary(result: dict) -> tuple[str, str]:
     rows = {r["name"]: r for r in result["models"]}
     best = min(result["models"], key=lambda r: r["mae_vessels"])
-    yesterday = rows["Yesterday"]
-    text = (f"Trained on {result['n_train_days']} days ({result['train'][0]} to {result['train'][1]}) and tested on "
-            f"the {result['n_test_days']} days after it ({result['test'][0]} to {result['test'][1]}). "
-            f"The best method, <b>{best['name'].lower()}</b>, is off by {best['mae_vessels']:.1f} vessels a day on average, "
-            f"against {yesterday['mae_vessels']:.1f} for \"same as yesterday\".")
+    yesterday = rows[YESTERDAY]
+    text = (f"Every method learns from {result['n_train_days']} days ({result['train'][0]} to {result['train'][1]}) "
+            f"and is tested on the {result['n_test_days']} days after them ({result['test'][0]} to {result['test'][1]}), "
+            f"which it has not seen. The best, the <b>{best['name'][0].lower() + best['name'][1:]}</b>, is off by {best['mae_vessels']:.1f} boats a day "
+            f"on average, against {yesterday['mae_vessels']:.1f} for \"same as yesterday\".")
     note = ("Best case: the weather of each test day is the modelled weather of that day, not a forecast made the "
             "evening before. A real next-day forecast would do somewhat worse.")
     return text, note

@@ -36,7 +36,8 @@ def test_evaluate_splits_by_time_and_beats_yesterday_on_weather_driven_days():
     result = forecast.evaluate(synthetic_days(), "2025-03-15")
     assert result["train"][1] < "2025-03-15" <= result["test"][0]
     rows = {r["name"].split(" (")[0]: r for r in result["models"]}
-    assert rows["Model"]["mae_vessels"] < rows["Yesterday"]["mae_vessels"]
+    assert rows["Model with more inputs"]["mae_vessels"] < rows["Same as yesterday"]["mae_vessels"]
+    assert rows["Wave curve"]["mae_vessels"] < rows["Same as yesterday"]["mae_vessels"]
     assert result["train_wave_limit_m"] == pytest.approx(1.4, abs=0.2)
     assert len(result["daily_test"]) == result["n_test_days"]
 

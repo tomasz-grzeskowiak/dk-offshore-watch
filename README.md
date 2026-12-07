@@ -1,16 +1,35 @@
 # DK Offshore Watch
 
-**How does the weather affect work at Danish offshore wind farms?** When do service vessels go out to the farms, at what wave height do they stop going, and how does that change through the year? This project answers these questions with public data only: wind farm registers, weather and wave data, and ship positions (AIS) from the Danish Maritime Authority.
-
-> **Status:** steps B1–B7 of the [roadmap](ROADMAP.md) are done for one area, Horns Rev, and the year 2025: the wind farm dictionary, hourly weather per farm, ship positions, vessel visits, weather windows, the website and a next-day model. More areas would be the next step.
-
-**Main result.** In 2025 the share of crew transfer vessels (CTVs) at Horns Rev that went out fell to half of its calm-weather level at a daytime mean significant wave height of **1.46 m** (95 % interval 1.41–1.50 m). That agrees with the 1.5 m limit for CTVs in the research literature. The North Sea farms are workable on about a third of the days in winter and three quarters in summer; the farms in the inner Danish waters almost always.
+**At what wave height do the crew boats of Danish offshore wind farms stay in port?** And on how many days a month is that height not exceeded at each farm? This project measures it with public data only: ship positions (AIS) from the Danish Maritime Authority, wave data and the Danish wind farm register.
 
 [![Tests](https://github.com/tomasz-grzeskowiak/dk-offshore-watch/actions/workflows/tests.yml/badge.svg)](https://github.com/tomasz-grzeskowiak/dk-offshore-watch/actions/workflows/tests.yml)
 
 **Website:** [tomasz-grzeskowiak.github.io/dk-offshore-watch](https://tomasz-grzeskowiak.github.io/dk-offshore-watch/)
 
 Sister project: [Danish Power Watch](https://github.com/tomasz-grzeskowiak/dk-power-watch), which forecasts when Danish electricity is cleanest and cheapest.
+
+## What we studied, why and how
+
+**The question.** Technicians reach offshore turbines on crew transfer vessels (CTVs), boats of 15–40 m that go out in the morning and come back in the evening. We measured at what wave height these boats stop going out, and how many workable days that leaves each farm.
+
+**Why.** Turbines need service all year. In high waves the step from the boat to the turbine is not safe, so the work waits, and a turbine that waits for a repair produces nothing. Planners use a wave limit from the research literature, about 1.5 m for CTVs ([Petersen et al. 2026](https://arxiv.org/abs/2602.08787)). We check that limit against what the boats actually did.
+
+**How.**
+
+1. **Ship positions:** every AIS position the Danish Maritime Authority received in 2025, one file per day, filtered to Horns Rev I–III in the North Sea: 13.9 million positions.
+2. **Visits:** a vessel inside a farm (its boundary plus 500 m) for at least 15 minutes. The vessel class comes from its length: CTV 15–40 m, SOV 45–120 m.
+3. **Waves:** the significant wave height at each farm, every hour, from the Météo-France wave model via Open-Meteo, averaged over the working day.
+4. **Compare:** for each of the 365 days, the share of the area's CTVs that went out, against the waves. An S-shaped curve fitted to all days gives the limit: the wave height where the share out falls to half of its calm-weather level.
+5. **Check:** workable days for all 18 Danish offshore farms from the waves of 2022–2025, and a test on four later months of how well the limit predicts the next day.
+
+**What we found.**
+
+- The share of CTVs out halves at a mean wave height of **1.46 m** (95 % interval 1.41–1.50 m): the 1.5 m limit from the literature holds in practice.
+- The limit hardly changes with the season (1.40–1.66 m), but the amount of work does: in calm weather 52 % of the boats went out in winter and 83 % in summer.
+- The North Sea farms are workable on about a third of the days in winter and three quarters from April to August; the farms in the inner Danish waters almost every day.
+- The wave height alone predicts the day: on September–December, which it had not seen, the wave curve was off by 0.6 boats a day, against 1.6 for "same as yesterday".
+
+> **Status:** steps B1–B7 of the [roadmap](ROADMAP.md) are done for one area, Horns Rev, and the year 2025. More areas would be the next step.
 
 ## Scope and privacy
 
@@ -164,14 +183,14 @@ The numbers are in [`reports/weather_windows.json`](reports/weather_windows.json
 |---|---:|---:|
 | Same as yesterday | 1.58 | 66 % |
 | Wave limit: the calm-weather share goes out below 1.45 m, nobody above | 0.62 | 91 % |
-| Wave curve of step B5 | **0.61** | **92 %** |
-| Model: waves, wind, hours of daylight, weekend, yesterday | 0.92 | 78 % |
+| Wave curve (the curve of the weather windows, fitted on January–August) | **0.61** | **92 %** |
+| Model with more inputs: waves, wind, hours of daylight, weekend, yesterday | 0.92 | 78 % |
 
 The wave height alone does the work: the simple wave curve beats "same as yesterday" by more than half and is not beaten by the model with more inputs, which predicts too few vessels in the test months (1.5 a day on average, against 1.9 that went out). The weather of each test day is the modelled weather of that day, not a forecast made the evening before, so these errors are a best case. Results: [`reports/forecast.json`](reports/forecast.json).
 
 ## Website
 
-[`site/index.html`](site/index.html) is a single static page for GitHub Pages: the wave limit (also per season), the vessels out day by day next to the waves, the workable days per farm and the next-day test, in light and dark mode. It reads one file, `site/data/offshore.json`, built by `python -m dkoffshore.site` from the published aggregates only. The workflow [`pages.yml`](.github/workflows/pages.yml) publishes the `site/` folder. The privacy test also checks the site data for vessel identifiers.
+[`site/index.html`](site/index.html) is a single static page for GitHub Pages, in the same style as Danish Power Watch: the wave limit (also per season), the vessels out day by day next to the waves, the workable days per farm and the next-day test, in light and dark mode. It reads one file, `site/data/offshore.json`, built by `python -m dkoffshore.site` from the published aggregates only. The workflow [`pages.yml`](.github/workflows/pages.yml) publishes the `site/` folder. The privacy test also checks the site data for vessel identifiers.
 
 ## Run locally
 
