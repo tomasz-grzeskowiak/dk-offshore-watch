@@ -165,7 +165,7 @@
     <button class="theme" id="theme" aria-label="Toggle dark mode">◐</button>
   </header>
   <nav class="toc" aria-label="Sections">
-    <a href="#study">What we studied</a><a href="#threshold">The wave limit</a><a href="#days">Day by day</a>
+    <a href="#study">What we studied</a><a href="#threshold">The wave limit</a><a href="#validation" id="toc-validation" class="hidden">Another year?</a><a href="#days">Day by day</a>
     <a href="#workable">Workable days per farm</a><a href="#forecast" id="toc-forecast" class="hidden">Tomorrow?</a>
     <a href="#why">Why about 1.5 m?</a><a href="#data">Data and privacy</a>
   </nav>
@@ -223,6 +223,22 @@
       <summary>Show as a table</summary>
       <div id="share-table"></div>
     </details>
+  </section>
+
+  <!-- Another year -->
+  <section class="card hidden" id="validation">
+    <h2>Does the limit hold in another year?</h2>
+    <p id="validation-text"></p>
+    <div class="read">The black curve was fitted on 2025 only. The full dots are <b>2024, which the curve has never seen</b>; the rings are 2025. If the limit is a property of the boats and not of one year, the full dots follow the curve.</div>
+    <div class="legend">
+      <span><i class="swatch-dot" style="background:var(--boat)"></i>2024</span>
+      <span><i class="swatch-dot" style="background:transparent;border:2px solid var(--boat);box-sizing:border-box"></i>2025</span>
+      <span><i class="swatch-line" style="background:var(--text)"></i>curve fitted on 2025</span>
+      <span><i class="swatch-dash"></i>limit of each year</span>
+    </div>
+    <div id="validation-chart"></div>
+    <div id="validation-table"></div>
+    <p class="sub" id="validation-note"></p>
   </section>
 
   <!-- Day by day -->
@@ -585,6 +601,57 @@ function renderWorkable() {
   }
 }
 
+// ---------- another year ----------
+const VERDICTS = {
+  confirmed: "The limit is confirmed.",
+  inconclusive: "The answer is not clear-cut.",
+  contradicted: "The limit of 2025 does not hold in 2024.",
+};
+function renderValidation() {
+  const v = DATA.validation;
+  if (!v) return;
+  $("#validation").classList.remove("hidden"); $("#toc-validation").classList.remove("hidden");
+  const a = v.limit.validation, b = v.limit.same_months_analysis_year, [dlo, dhi] = v.limit.difference_ci95_m;
+  const period = `${MONTHS[+v.months[0].slice(5) - 1]}–${MONTHS[+v.months[v.months.length - 1].slice(5) - 1]}`;
+  const ci = (p) => `${fmt(p.ci95_m[0], 2)}–${fmt(p.ci95_m[1], 2)} m`, sign = (x) => (x > 0 ? "+" : x < 0 ? "−" : "") + fmt(Math.abs(x), 2);
+  const mae = (n) => v.days.models.find((m) => m.name === n).mae_vessels;
+  $("#validation-text").innerHTML = `<b>${VERDICTS[v.limit.verdict]}</b> In ${period} ${v.year} the share of CTVs out halved at <b>${fmt(a.hs50_m, 2)} m</b> ` +
+    `(95 % interval ${ci(a)}), against ${fmt(b.hs50_m, 2)} m in the same months of 2025. The unchanged 2025 curve was off by ${fmt(mae("Wave curve"), 1)} boats a day, ` +
+    `"same as yesterday" by ${fmt(mae("Same as yesterday"), 1)}.`;
+  $("#validation-table").innerHTML = `<table><tr><th>Period</th><th>Days</th><th>Out in calm weather</th><th>Wave limit</th><th>95 % interval</th></tr>` +
+    [[`${period} ${v.year}`, a], [`${period} 2025`, b]].map(([n, p]) => `<tr><td>${n}</td><td>${p.n_days}</td><td>${pct(p.ceiling)}</td><td>${fmt(p.hs50_m, 2)} m</td><td>${ci(p)}</td></tr>`).join("") + "</table>";
+  $("#validation-note").textContent = `Difference ${sign(v.limit.difference_m)} m, 95 % interval ${sign(dlo)} to ${sign(dhi)} m. The rule was fixed before the ${v.year} data was looked at: confirmed if that interval contains zero ` +
+    `and the ${v.year} limit is within ${fmt(v.limit.tolerance_m, 2)} m of the published ${fmt(v.limit.published_hs50_m, 2)} m. The daily ship position files start in March 2024, so January and February are missing.`;
+
+  const target = $("#validation-chart"); target.innerHTML = "";
+  const W = width(target), H = W < 520 ? 220 : 260, L = 40, R = 10, T = 30, B = 34, xmax = 4;
+  const x = (q) => L + (W - L - R) * Math.min(q, xmax) / xmax, y = (q) => T + (H - T - B) * (1 - q);
+  const svg = el("svg", { class: "chart", viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": `Share of the CTVs out against the wave height, ${v.year} and 2025` }, target);
+  const grid = el("g", { class: "grid" }, svg);
+  for (const q of [0, 0.25, 0.5, 0.75, 1]) {
+    el("line", { x1: L, x2: W - R, y1: y(q), y2: y(q) }, grid);
+    text(svg, L - 5, y(q) + 4, Math.round(q * 100) + "%", { "text-anchor": "end" });
+  }
+  for (let q = 0; q <= xmax; q += 1) text(svg, x(q), H - B + 15, q + " m", { "text-anchor": "middle" });
+  text(svg, (L + W - R) / 2, H - 3, "wave height, mean over the working day", { "text-anchor": "middle" });
+  [[a.hs50_m, `${v.year}: ${fmt(a.hs50_m, 2)} m`, "strong"], [DATA.report.hs50_m, `2025: ${fmt(DATA.report.hs50_m, 2)} m`, ""]].sort((p, q) => p[0] - q[0]).forEach(([q, label, cls], i) => {
+    el("line", { x1: x(q), x2: x(q), y1: T - 6, y2: H - B, stroke: "var(--text-2)", "stroke-dasharray": "4 3" }, svg);
+    text(svg, x(q) + (i ? 4 : -4), T - 10, label, { "text-anchor": i ? "start" : "end", class: cls });
+  });
+  let d = "";
+  for (let i = 0; i <= 200; i++) { const q = xmax * i / 200; d += `${i ? "L" : "M"}${x(q).toFixed(1)},${y(curve(q)).toFixed(1)}`; }
+  el("path", { d, fill: "none", stroke: "var(--text)", "stroke-width": 2 }, svg);
+  const sets = [[2025, DATA.by_wave, false], [v.year, v.by_wave, true]];
+  for (const [year, bins, full] of sets) {
+    const most = Math.max(...bins.map((q) => q.days));
+    for (const q of bins.filter((q) => q.hs_from_m < xmax)) {
+      const cx = x((q.hs_from_m + q.hs_to_m) / 2), cy = y(q.share_out), r = 4 + 6 * Math.sqrt(q.days / most);
+      const dot = el("circle", { cx, cy, r, fill: full ? "var(--boat)" : "transparent", stroke: full ? "var(--surface)" : "var(--boat)", "stroke-width": 2 }, svg);
+      tipOn(dot, `<b>${year}, waves ${fmt(q.hs_from_m, 2)}–${fmt(q.hs_to_m, 2)} m</b><br>${q.days} days<br>${q.vessel_days_out} of ${q.vessel_days_possible} possible boat-days out (${pct(q.share_out)})`);
+    }
+  }
+}
+
 // ---------- forecast ----------
 function renderForecast() {
   const f = DATA.forecast;
@@ -622,7 +689,7 @@ function renderForecast() {
 }
 
 // ---------- theme and start ----------
-function renderAll() { renderHero(); renderShare(); renderSeasons(); renderMonths(); renderDays(); renderWorkable(); renderForecast(); }
+function renderAll() { renderHero(); renderShare(); renderSeasons(); renderValidation(); renderMonths(); renderDays(); renderWorkable(); renderForecast(); }
 try { const t = localStorage.getItem("dkow-theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
 $("#theme").addEventListener("click", () => {
   const t = document.documentElement.dataset.theme;
@@ -632,7 +699,7 @@ $("#theme").addEventListener("click", () => {
 });
 $$("#limits button").forEach((b) => b.addEventListener("click", () => { state.limit = b.dataset.limit; renderWorkable(); }));
 let resizeTimer;
-window.addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { if (DATA) { renderShare(); renderDays(); renderForecast(); } }, 150); });
+window.addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { if (DATA) { renderShare(); renderValidation(); renderDays(); renderForecast(); } }, 150); });
 
 fetch("data/offshore.json").then((r) => r.json()).then((data) => {
   DATA = data;

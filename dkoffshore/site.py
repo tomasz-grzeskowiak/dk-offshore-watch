@@ -16,7 +16,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from dkoffshore import ais, windows
+from dkoffshore import ais, validate, windows
 from dkoffshore.privacy import assert_no_identifiers
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -66,6 +66,8 @@ def build(area: str = "horns-rev") -> dict:
     }
     if FORECAST_JSON.exists():
         data["forecast"] = json.loads(FORECAST_JSON.read_text(encoding="utf-8"))
+    if validate.REPORT_JSON.exists():
+        data["validation"] = json.loads(validate.REPORT_JSON.read_text(encoding="utf-8"))
     return data
 
 

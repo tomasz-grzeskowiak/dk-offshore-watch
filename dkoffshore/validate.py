@@ -130,7 +130,8 @@ def main(argv: list[str] | None = None) -> None:
               "fleet_size_month": [int(new["fleet_size_month"].min()), int(new["fleet_size_month"].max())],
               "limit": compare_limits(new, old, report["hs50_m"]),
               "days": predict_days(new, report["fits"]["hs_work_mean"]),
-              "high_waves": high_waves(new)}
+              "high_waves": high_waves(new),
+              "by_wave": windows.share_by_bin(new, args.area).drop(columns=["area", "vessel_class"]).to_dict("records")}
     REPORT_JSON.write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print(json.dumps(result, indent=2, ensure_ascii=False))
     print(f"-> {REPORT_JSON.relative_to(ROOT).as_posix()}")

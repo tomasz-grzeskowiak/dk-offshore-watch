@@ -54,7 +54,7 @@ BY_WAVE_CSV = AGG_DIR / "ctv_activity_by_wave_height.csv"
 WORKABLE_CSV = AGG_DIR / "workable_days_monthly.csv"
 REPORT_JSON = REPORTS_DIR / "weather_windows.json"
 
-DEFAULT_WORK_HOURS_UTC = (5, 15)        # used when there is no local visits table
+DEFAULT_WORK_HOURS_UTC = (5, 17)        # Horns Rev 2025; used when there is no local visits table
 PUBLIC_CTV_LIMIT_M = 1.5
 PUBLIC_SOURCE = ("Petersen et al. (2026), Hs* from 1.5 m (CTV) to 4.5 m (large SOV), "
                  "https://arxiv.org/abs/2602.08787")
