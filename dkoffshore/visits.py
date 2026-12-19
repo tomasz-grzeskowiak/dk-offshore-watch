@@ -24,9 +24,12 @@ either: subtracting one published class from it could reveal another.
 
 Command line:
 
-    python -m dkoffshore.visits --area horns-rev
+    python -m dkoffshore.visits --area horns-rev               # the analysis year, 2025
+    python -m dkoffshore.visits --area horns-rev --year 2024   # the validation year
 
-Output: data/raw/visits/<area>.parquet (local) and data/aggregates/visits_daily.csv.
+Output: data/raw/visits/<area>.parquet (local) and data/aggregates/visits_daily.csv. Another
+year gets its own files (`<area>-2024.parquet`, `visits_daily_2024.csv`), so that the results
+of the analysis year do not move.
 """
 
 from __future__ import annotations
@@ -49,6 +52,7 @@ DATA_DIR = ROOT / "data"
 VISITS_DIR = DATA_DIR / "raw" / "visits"
 AGGREGATES_CSV = DATA_DIR / "aggregates" / "visits_daily.csv"
 
+ANALYSIS_YEAR = 2025
 ZONE_BUFFER_M = 500
 VISIT_GAP = pd.Timedelta(minutes=60)
 MIN_VISIT = pd.Timedelta(minutes=15)
@@ -187,28 +191,37 @@ def save_aggregates(agg: pd.DataFrame, area: str, path: Path = AGGREGATES_CSV, m
     agg.sort_values(["area", "date", "vessel_class"]).to_csv(path, index=False, lineterminator="\n")
 
 
+def output_paths(area: str, year: int) -> tuple[Path, Path]:
+    """(local visits table, published daily counts) of a year."""
+    if year == ANALYSIS_YEAR:
+        return VISITS_DIR / f"{area}.parquet", AGGREGATES_CSV
+    return VISITS_DIR / f"{area}-{year}.parquet", AGGREGATES_CSV.with_name(f"visits_daily_{year}.csv")
+
+
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description="Find vessel visits in an area and write the daily aggregates.")
     parser.add_argument("--area", choices=sorted(ais.AREAS), default="horns-rev")
+    parser.add_argument("--year", type=int, default=ANALYSIS_YEAR)
     args = parser.parse_args(argv)
 
-    positions = ais.load(args.area)
+    positions = ais.load(args.area, f"{args.year}-01-01", f"{args.year + 1}-01-01")
     if positions.empty:
-        parser.error(f"no AIS data for {args.area}; run python -m dkoffshore.ais first")
-    days = sorted(pd.to_datetime([p.stem for p in (ais.AIS_DIR / args.area).glob("*.parquet")]).date)
+        parser.error(f"no AIS data for {args.area} in {args.year}; run python -m dkoffshore.ais first")
+    days = sorted(pd.to_datetime([p.stem for p in (ais.AIS_DIR / args.area).glob(f"{args.year}-*.parquet")]).date)
+    visits_path, csv_path = output_paths(args.area, args.year)
     geojson = json.loads((DATA_DIR / "farms.geojson").read_text(encoding="utf-8"))
     zones = farm_zones(geojson, ais.AREAS[args.area])
 
     found = find_visits(positions, zones)
     found = found.join(vessels(positions)["vessel_class"], on="mmsi")
     VISITS_DIR.mkdir(parents=True, exist_ok=True)
-    found.to_parquet(VISITS_DIR / f"{args.area}.parquet", index=False)
+    found.to_parquet(visits_path, index=False)
 
     agg = daily_aggregates(found, args.area, days)
-    save_aggregates(agg, args.area)
+    save_aggregates(agg, args.area, csv_path)
     by_class = found.groupby("vessel_class")["mmsi"].nunique().to_dict()
     print(f"{args.area}: {len(days)} days, {len(found)} visits by {found['mmsi'].nunique()} vessels {by_class}; "
-          f"published classes: {sorted(agg['vessel_class'].unique())} -> {AGGREGATES_CSV.relative_to(ROOT).as_posix()}")
+          f"published classes: {sorted(agg['vessel_class'].unique())} -> {csv_path.relative_to(ROOT).as_posix()}")
 
 
 if __name__ == "__main__":

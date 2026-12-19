@@ -23,8 +23,7 @@ def test_scan_reads_keys_at_any_depth_of_a_json_file(tmp_path):
 
 
 def test_published_visit_counts_cover_at_least_three_vessels():
-    path = DATA_DIR / "aggregates" / "visits_daily.csv"
-    if path.exists():
+    for path in (DATA_DIR / "aggregates").glob("visits_daily*.csv"):
         assert (pd.read_csv(path)["fleet_size_month"] >= 3).all()
 
 
