@@ -31,7 +31,7 @@ a simple baseline before any model, and honest limitations.
 - [x] Commit aggregates only, no MMSI. Small cells: counts per area (not per farm), a class only
       with at least 3 vessels in the month, "other" and totals never published.
 - [x] The whole year 2025 (365 daily files).
-- [ ] More areas (Anholt, Kriegers Flak, ...) and 2024 (daily files from March 2024).
+- [ ] Next: 2024 at Horns Rev (daily files from March 2024, about 205 GB), to test the 1.46 m limit on a year it has not seen.
 
 ## B5 · Weather windows
 
