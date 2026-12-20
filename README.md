@@ -125,4 +125,4 @@ Weather data by [Open-Meteo.com](https://open-meteo.com/). Waves: MeteoFrance MF
 
 Tomasz Grześkowiak · [Portfolio](https://tomasz-grzeskowiak.github.io/) ([this project in my portfolio](https://tomasz-grzeskowiak.github.io/#/project/dk-offshore-watch)) · [LinkedIn](https://www.linkedin.com/in/tomasz-grzeskowiak)
 
-Built with AI-assisted development (Claude Code): the assistant wrote most of the code and text. I set the scope and the privacy rules, chose between the options and approved what was published.
+I am the author of this project. I built it, also using Claude.
