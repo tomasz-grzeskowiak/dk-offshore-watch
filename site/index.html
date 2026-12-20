@@ -336,7 +336,7 @@
     <p class="sub">No vessel names, no MMSI numbers, no tracks and no companies. Counts are per area (Horns Rev I, II and III together) and vessel class, and a class is shown for a month only if at least 3 different vessels of that class were there. That is why SOVs are not analysed: fewer than 3 were seen in most months. The raw positions are processed on a local computer and never published.</p>
     <h3>Limitations</h3>
     <ul class="sources">
-      <li>One area and one year. Planned campaigns, breakdowns and crew rotations also decide who goes out; the curve's calm-weather level only covers the seasonal part of that.</li>
+      <li>One area, one year (2025), and a check on March–December 2024. January and February are tested in no other year. Planned campaigns, breakdowns and crew rotations also decide who goes out; the curve's calm-weather level only covers the seasonal part of that.</li>
       <li>The weather is the modelled weather of the day, not the forecast the crews decided on.</li>
       <li>The wave model has cells of about 9 km. Rønland and Nissum Bredning lie in a fjord the model does not resolve, so they are left out of the workable days.</li>
     </ul>
@@ -445,6 +445,7 @@ function renderHero() {
     sv.length > 1 ? `<b>The limit hardly changes with the season; the amount of work does.</b> The limit is ${fmt(Math.min(...lim), 2)}–${fmt(Math.max(...lim), 2)} m in every season, but in calm weather ${pct(Math.min(...ceil))} of the boats went out in winter against ${pct(Math.max(...ceil))} in summer.` : "",
     north.length ? `<b>In the North Sea, winter is short of weather windows.</b> At Horns Rev, Thor and Vesterhav a CTV can work on ${pct(avgMonths([12, 1, 2]))} of the days from December to February and on ${pct(avgMonths([4, 5, 6, 7, 8]))} from April to August. The farms in the inner Danish waters are workable almost every day.` : "",
     curveModel && yesterday ? `<b>The waves alone predict the day.</b> On four months it had not seen, the wave curve was off by ${fmt(curveModel.mae_vessels, 1)} boats a day, against ${fmt(yesterday.mae_vessels, 1)} for "same as yesterday".` : "",
+    DATA.validation && DATA.validation.limit.verdict === "confirmed" ? `<b>The limit holds in another year.</b> In March–December ${DATA.validation.year}, which the curve had never seen, the share out halved at ${fmt(DATA.validation.limit.validation.hs50_m, 2)} m.` : "",
   ].filter(Boolean).map((s) => `<li>${s}</li>`).join("");
 
   const mid = daily.filter((d) => d.hs_work_mean >= 1.25 && d.hs_work_mean < 1.75);
@@ -621,7 +622,7 @@ function renderValidation() {
   $("#validation-table").innerHTML = `<table><tr><th>Period</th><th>Days</th><th>Out in calm weather</th><th>Wave limit</th><th>95 % interval</th></tr>` +
     [[`${period} ${v.year}`, a], [`${period} 2025`, b]].map(([n, p]) => `<tr><td>${n}</td><td>${p.n_days}</td><td>${pct(p.ceiling)}</td><td>${fmt(p.hs50_m, 2)} m</td><td>${ci(p)}</td></tr>`).join("") + "</table>";
   $("#validation-note").textContent = `Difference ${sign(v.limit.difference_m)} m, 95 % interval ${sign(dlo)} to ${sign(dhi)} m. The rule was fixed before the ${v.year} data was looked at: confirmed if that interval contains zero ` +
-    `and the ${v.year} limit is within ${fmt(v.limit.tolerance_m, 2)} m of the published ${fmt(v.limit.published_hs50_m, 2)} m. The daily ship position files start in March 2024, so January and February are missing.`;
+    `and the ${v.year} limit is within ${fmt(v.limit.tolerance_m, 2)} m of the published ${fmt(v.limit.published_hs50_m, 2)} m. The daily ship position files start in March 2024, so January and February are missing. Of the 23 boats of 2024, 7 also worked in the area in 2025.`;
 
   const target = $("#validation-chart"); target.innerHTML = "";
   const W = width(target), H = W < 520 ? 220 : 260, L = 40, R = 10, T = 30, B = 34, xmax = 4;

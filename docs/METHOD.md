@@ -14,7 +14,7 @@ flowchart LR
     D --> I[Wave limit<br/>workable days]
     F --> I
     H --> F
-    I --> J[Next-day test]
+    I --> J[Tests<br/>2024 and next day]
     I --> K[Website<br/>GitHub Pages]
     J --> K
 ```
@@ -29,6 +29,7 @@ Each step is one command (see [Run locally](../README.md#run-locally)). Raw posi
 | Visits and daily counts | `python -m dkoffshore.visits` | [`data/aggregates/visits_daily.csv`](../data/aggregates/visits_daily.csv) |
 | Wave limit and workable days | `python -m dkoffshore.windows` | [`reports/weather_windows.json`](../reports/weather_windows.json), [`data/aggregates/`](../data/aggregates), [`reports/figures/`](../reports/figures) |
 | Next-day test | `python -m dkoffshore.forecast` | [`reports/forecast.json`](../reports/forecast.json) |
+| The 2025 limit on 2024 | `python -m dkoffshore.visits --year 2024`, `python -m dkoffshore.validate` | [`data/aggregates/visits_daily_2024.csv`](../data/aggregates/visits_daily_2024.csv), [`reports/validation_2024.json`](../reports/validation_2024.json) |
 | Website data | `python -m dkoffshore.site` | `site/data/offshore.json` |
 
 [`site/index.html`](../site/index.html) is one static HTML file with plain JavaScript and SVG charts, in the same style as Danish Power Watch. The workflow [`pages.yml`](../.github/workflows/pages.yml) publishes the `site/` folder; [`tests.yml`](../.github/workflows/tests.yml) runs the offline tests on every push.
@@ -53,6 +54,20 @@ Each step is one command (see [Run locally](../README.md#run-locally)). Raw posi
 Why the curve has a ceiling: there is not always work for the whole fleet, and in winter only about half of the CTVs go out even on calm days. A plain S-curve that must reach 100 % would read that lack of work as a lower wave limit: 1.16 m for the whole year and 0.99 m in winter. With the ceiling, the limit is the wave height where the share out halves compared with calm days of the same period.
 
 ![Share of CTVs out against wave height](../reports/figures/ctv_share_vs_wave_height.png)
+
+### Does the limit hold in another year?
+
+The curve of 2025 was tested on 1 March to 31 December 2024: 306 days, 2,478 vessel-days, 5–11 CTVs a month, 21.2 million positions. The daily files start in March 2024, so January and February are missing. The plan and the rule below were [committed](https://github.com/tomasz-grzeskowiak/dk-offshore-watch/commit/320719d) before the data was analysed; all settings are those of 2025.
+
+| Period | Days | Out on calm days | Wave limit | 95 % interval |
+|---|---:|---:|---:|---:|
+| March–December 2024 | 306 | 72 % | 1.51 m | 1.46–1.57 m |
+| March–December 2025 | 306 | 76 % | 1.45 m | 1.40–1.50 m |
+
+- **The limit is confirmed** by the rule set in advance: the 95 % interval of the difference (+0.06 m, −0.01 to +0.14 m) contains zero, and the 2024 limit is within 0.25 m of the published 1.46 m. The interval only just contains zero, so a small real difference between the years cannot be ruled out. The 0.25 m is our own choice: one wave-height bin of the analysis.
+- **The unchanged 2025 curve predicts the days:** off by 0.94 vessels a day, against 1.64 for "same as yesterday", and right on 91 % of the days about whether most of the fleet goes out (70 % for "same as yesterday"). It predicts 3.8 vessels a day on average; 3.9 went out. As in the next-day test, the weather is the modelled weather of the day.
+- **Few boats go out in high waves:** above a mean wave height of 1.75 m, 21 of 586 possible vessel-days (4 %).
+- Of the 23 CTVs of 2024, 7 also worked at Horns Rev in 2025, and weather and work carry over from one day to the next. The two years are therefore not fully independent, and the intervals, which treat days as independent, are somewhat too narrow.
 
 ### Workable days per farm
 
@@ -92,12 +107,12 @@ The simple wave curve beats "same as yesterday" by more than half and is not bea
 - **Public data and public knowledge only.** Every threshold or assumption has a public source or is computed from the data.
 - **Vessels are analysed by wind farm area and vessel class only** (CTV, SOV, from the vessel's length). The project does not compare service companies, ship owners or operators. Turbine makers appear in the farm dictionary as public metadata with a source, but are not a dimension of the analysis.
 - **Only aggregated data is published.** No MMSI numbers, vessel names or single tracks, in the repository or on the website. Names, call signs, IMO numbers and destinations are dropped already while filtering the raw files. The MMSI is kept only in the local, git-ignored files, to follow one vessel through a visit.
-- **Counts per area, at least 3 vessels.** At Horns Rev each CTV works at one farm, so a count per farm would describe one to three vessels. A vessel class is published for a month only if at least 3 different vessels of that class visited the area. In 2025 that holds for CTVs in every month (4–9 vessels) but for SOVs only in April, so SOVs are not analysed. The class "other" and totals over all classes are never published, because a total minus the CTV count would reveal the rest.
+- **Counts per area, at least 3 vessels.** At Horns Rev each CTV works at one farm, so a count per farm would describe one to three vessels. A vessel class is published for a month only if at least 3 different vessels of that class visited the area. In 2025 that holds for CTVs in every month (4–9 vessels) but for SOVs only in April (in 2024 from September to November), so SOVs are not analysed. The class "other" and totals over all classes are never published, because a total minus the CTV count would reveal the rest.
 - **Tested.** A test fails if any committed data, report or website file has a column or key that identifies a vessel, or a published row with fewer than 3 vessels ([`dkoffshore/privacy.py`](../dkoffshore/privacy.py)).
 
 ## Limitations
 
-- **One area and one year.** Horns Rev I–III in 2025. Demand also changes the number of vessels out (planned campaigns, breakdowns, crew rotations); the ceiling of the curve takes only the seasonal part of that into account.
+- **One area, one year and a check on another.** Horns Rev I–III in 2025, tested on March–December 2024. For January and February there is only 2025. Demand also changes the number of vessels out (planned campaigns, breakdowns, crew rotations); the ceiling of the curve takes only the seasonal part of that into account.
 - **Not exactly the same limit.** The 1.5 m in the literature is a limit for the transfer itself. The 1.46 m here is the mean over the working day at which half as many boats go out as on calm days. They are close, but they are not the same quantity.
 - **Modelled weather.** The weather of the day comes from a wave model with a grid of about 8 km, not from a measurement at the transfer spot, and not from the forecast the crews decided on.
 - **CTVs only.** SOVs work in much higher waves, but fewer than 3 were seen at Horns Rev in most months.
@@ -131,6 +146,7 @@ dkoffshore/       download and process the data
   forecast.py     next-day model against simple baselines
   privacy.py      check that committed data has no vessel identifiers
   site.py         data file of the website
+  validate.py     the 2025 wave limit tested on 2024
   store.py        monthly CSV files of hourly data
   visits.py       vessel visits, vessel class and the published daily counts
   weather.py      waves and wind per farm
