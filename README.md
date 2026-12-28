@@ -121,8 +121,6 @@ Wind farm boundaries: this data was downloaded from the EMODnet Portal (https://
 
 Weather data by [Open-Meteo.com](https://open-meteo.com/). Waves: MeteoFrance MFWAM, generated using E.U. Copernicus Marine Service Information ([doi:10.48670/moi-00017](https://doi.org/10.48670/moi-00017)). Wind: ECMWF IFS ([ECMWF](https://www.ecmwf.int/), CC BY 4.0).
 
-## Author
+## Credits
 
-Tomasz Grześkowiak · [Portfolio](https://tomasz-grzeskowiak.github.io/) ([this project in my portfolio](https://tomasz-grzeskowiak.github.io/#/project/dk-offshore-watch)) · [LinkedIn](https://www.linkedin.com/in/tomasz-grzeskowiak)
-
-I am the author of this project. I built it, also using Claude.
+**Author: Tomasz Grześkowiak** · [Portfolio](https://tomasz-grzeskowiak.github.io/) ([this project in my portfolio](https://tomasz-grzeskowiak.github.io/#/project/dk-offshore-watch)) · [LinkedIn](https://www.linkedin.com/in/tomasz-grzeskowiak)<br>Concept, analysis, design and code, with AI support in coding.
