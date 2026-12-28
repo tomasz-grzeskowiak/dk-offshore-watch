@@ -57,7 +57,7 @@ Why the curve has a ceiling: there is not always work for the whole fleet, and i
 
 ### Does the limit hold in another year?
 
-The curve of 2025 was tested on 1 March to 31 December 2024: 306 days, 2,478 vessel-days, 5–11 CTVs a month, 21.2 million positions. The daily files start in March 2024, so January and February are missing. The plan and the rule below were [committed](https://github.com/tomasz-grzeskowiak/dk-offshore-watch/commit/320719d) before the data was analysed; all settings are those of 2025.
+The curve of 2025 was tested on 1 March to 31 December 2024: 306 days, 2,478 vessel-days, 5–11 CTVs a month, 21.2 million positions. The daily files start in March 2024, so January and February are missing. The plan and the rule below were [committed](https://github.com/tomasz-grzeskowiak/dk-offshore-watch/commit/bfeb7a6) before the data was analysed; all settings are those of 2025.
 
 | Period | Days | Out on calm days | Wave limit | 95 % interval |
 |---|---:|---:|---:|---:|

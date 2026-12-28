@@ -73,7 +73,7 @@ The page also shows the boats and waves day by day and the next-day test. It wor
 ## Key decisions
 
 - **A curve with a ceiling.** Even on calm days not every boat has work, least of all in winter. A standard S-curve, which must reach 100 %, mistakes that for a lower wave limit: 1.16 m for the year and 0.99 m in winter. Letting the curve level off at the calm-weather share gives 1.46 m, and similar limits in all four seasons.
-- **The test was planned before the data.** The rule for "confirmed", "contradicted" or "inconclusive" was [committed](https://github.com/tomasz-grzeskowiak/dk-offshore-watch/commit/320719d) before the 2024 files were analysed, so it could not be bent to fit the answer.
+- **The test was planned before the data.** The rule for "confirmed", "contradicted" or "inconclusive" was [committed](https://github.com/tomasz-grzeskowiak/dk-offshore-watch/commit/bfeb7a6) before the 2024 files were analysed, so it could not be bent to fit the answer.
 - **The simple method won.** A model with wind, daylight, weekend and yesterday's boats as extra inputs was worse on the unseen months than the wave curve alone (0.9 against 0.6 boats a day). Both results are published.
 - **Split by time, not at random.** The methods learn from January–August and are tested on September–December, as a real forecast would be.
 - **Privacy before detail.** Only counts per area are published, and only for months with at least 3 vessels of a class. No vessel names, MMSI numbers, tracks or company comparisons. That cost the analysis of the larger service vessels, as too few were there. A test checks the published files.
